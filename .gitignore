@@ -30,3 +30,7 @@ Thumbs.db
 
 # Configurações com credenciais
 config.py
+
+# Uploads de fotos dos usuários
+static/img/usuarios/*
+!static/img/usuarios/.gitkeep

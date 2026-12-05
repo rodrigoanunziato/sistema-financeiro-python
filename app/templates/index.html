@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Login | Sistema Financeiro</title>
+    <title>Login | {{ config_sistema.nome_sistema }}</title>
 
     <!-- Bootstrap 5 -->
     <link
@@ -23,8 +23,8 @@
     <!-- Cores dinâmicas do sistema -->
     <style>
     :root {
-        --cor-primaria: {{ config['COR_PRIMARIA'] }};
-        --cor-secundaria: {{ config['COR_SECUNDARIA'] }};
+        --cor-primaria: {{ config_sistema.cor_primaria }};
+        --cor-secundaria: {{ config_sistema.cor_secundaria }};
     }
     </style>
 

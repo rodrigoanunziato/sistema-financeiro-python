@@ -902,11 +902,12 @@ body.sidebar-open .sidebar-link:nth-child(3) {
     justify-content: flex-end;
     gap: 10px;
 
-    padding: 12px 22px;
+    padding: 22px 22px 35px;
 
-    background-color: #f8f9fb;
+    background-color: #ffffff;
     border-top: 1px solid var(--borda);
 }
+
 
 .profile-modal-footer .btn {
     min-height: 37px;
@@ -1330,4 +1331,264 @@ body.sidebar-open .sidebar-link:nth-child(3) {
         transition: none !important;
     }
 
+}
+
+
+
+/* ==================================================
+   22. MODAL DE CONFIGURAÇÕES
+   Mesmo padrão visual da modal de editar perfil
+================================================== */
+
+#modalConfiguracoes .modal-dialog {
+    width: 95%;
+    max-width: 760px;
+    margin: 16px auto;
+}
+
+/* Prévia da logo e do ícone */
+
+#modalConfiguracoes .configuracoes-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 75px;
+    padding: 12px;
+    margin-bottom: 10px;
+
+    background-color: #f7f9fc;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+}
+
+/* Cabeçalho azul da modal de configurações */
+#modalConfiguracoes .profile-modal-header {
+    background-color: var(--cor-primaria);
+    color: #ffffff;
+}
+
+#modalConfiguracoes .profile-modal-header .modal-title {
+    color: #ffffff;
+}
+
+#modalConfiguracoes .profile-modal-header p {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+
+#modalConfiguracoes .configuracoes-logo-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 65px;
+    object-fit: contain;
+}
+
+#modalConfiguracoes .configuracoes-icone-preview {
+    display: block;
+    width: 45px;
+    height: 45px;
+    object-fit: contain;
+}
+
+/* Campos de seleção de arquivos */
+
+#modalConfiguracoes .form-control[type="file"] {
+    height: auto;
+    min-height: 39px;
+    padding: 6px;
+}
+
+/* Seletor de cores */
+
+#modalConfiguracoes .configuracoes-cor {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#modalConfiguracoes .form-control-color {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 39px;
+    padding: 4px;
+    cursor: pointer;
+}
+
+#modalConfiguracoes .configuracoes-cor span {
+    color: var(--texto-secundario);
+    font-size: 12px;
+}
+
+/* Botão salvar da modal de configurações */
+#modalConfiguracoes .btn-salvar-perfil {
+    color: #ffffff;
+    background-color: var(--cor-primaria);
+    border: 1px solid var(--cor-primaria);
+    transition: var(--transicao);
+}
+
+#modalConfiguracoes .btn-salvar-perfil:hover {
+    color: #ffffff;
+    background-color: var(--cor-secundaria);
+    border-color: var(--cor-secundaria);
+}
+
+/* Responsividade */
+
+@media (max-width: 767px) {
+    #modalConfiguracoes .modal-dialog {
+        width: auto;
+        max-width: none;
+        margin: 10px;
+    }
+}
+
+@media (max-width: 400px) {
+    #modalConfiguracoes .modal-dialog {
+        margin: 5px;
+    }
+}
+
+/* Barra de rolagem da aba de configurações */
+#modalConfiguracoes .profile-modal-body {
+    max-height: calc(100vh - 190px);
+    max-height: calc(100dvh - 190px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cor-primaria) #f1f3f5;
+}
+
+/* Chrome, Edge e Safari */
+#modalConfiguracoes .profile-modal-body::-webkit-scrollbar {
+    width: 7px;
+}
+
+#modalConfiguracoes .profile-modal-body::-webkit-scrollbar-track {
+    background: #f1f3f5;
+    border-radius: 10px;
+}
+
+#modalConfiguracoes .profile-modal-body::-webkit-scrollbar-thumb {
+    background-color: var(--cor-primaria);
+    border-radius: 10px;
+}
+
+#modalConfiguracoes .profile-modal-body::-webkit-scrollbar-thumb:hover {
+    background-color: var(--cor-secundaria);
+}
+
+/* Ajuste para dispositivos móveis */
+@media (max-width: 767px) {
+    #modalConfiguracoes .profile-modal-body {
+        max-height: calc(100dvh - 165px);
+    }
+}
+
+
+
+/* ==============================================
+   MODAL DE CONFIGURAÇÕES — ROLAGEM
+============================================== */
+
+#modalConfiguracoes .modal-dialog {
+    width: 95%;
+    max-width: 760px;
+    margin: 16px auto;
+}
+
+#modalConfiguracoes .profile-modal {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow: hidden;
+}
+
+/* Formulário de configurações */
+#modalConfiguracoes #formConfiguracoes {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Somente o corpo recebe a rolagem */
+#modalConfiguracoes .profile-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--cor-primaria) #f1f3f6;
+}
+
+/* Chrome, Edge e Safari */
+#modalConfiguracoes .profile-modal-body::-webkit-scrollbar {
+    width: 7px;
+}
+
+#modalConfiguracoes .profile-modal-body::-webkit-scrollbar-track {
+    background: #f1f3f6;
+}
+
+#modalConfiguracoes .profile-modal-body::-webkit-scrollbar-thumb {
+    background-color: var(--cor-primaria);
+    border-radius: 10px;
+}
+
+#modalConfiguracoes .profile-modal-header,
+#modalConfiguracoes .profile-modal-footer {
+    flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+    #modalConfiguracoes .modal-dialog {
+        width: auto;
+        max-width: none;
+        margin: 10px;
+    }
+
+    #modalConfiguracoes .profile-modal {
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+    }
+}
+
+@media (max-width: 400px) {
+    #modalConfiguracoes .modal-dialog {
+        margin: 5px;
+    }
+
+    #modalConfiguracoes .profile-modal {
+        max-height: calc(100vh - 10px);
+        max-height: calc(100dvh - 10px);
+    }
+}
+
+
+/* ==========================================
+   AJUSTE FINAL - MODAL EDITAR PERFIL
+   Espaço abaixo dos botões
+========================================== */
+
+#modalEditarPerfil .modal-content.profile-modal {
+    padding-bottom: 20px !important;
+}
+
+#modalEditarPerfil #formPerfil {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+#modalEditarPerfil .profile-modal-footer {
+    flex-shrink: 0;
+    padding: 15px 22px 15px !important;
+    margin-bottom: 0 !important;
 }

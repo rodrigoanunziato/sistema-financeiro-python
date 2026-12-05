@@ -1,0 +1,619 @@
+{% extends "painel/base.html" %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <div class="mb-3">
+        <button type="button"
+                class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#modalNovoUsuario">
+            <i class="bi bi-person-plus me-1"></i>
+            Novo usuário
+        </button>
+    </div>
+
+    <!-- Tabela de usuários -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-transparent py-3">
+            <div class="row g-3 align-items-center">
+
+                <div class="col-12 col-md">
+                    <h2 class="h6 mb-0">Usuários cadastrados</h2>
+                    <small class="text-muted">
+                        Consulte e gerencie os registros.
+                    </small>
+                </div>
+
+                <div class="col-12 col-md-5 col-lg-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent">
+                            <i class="bi bi-search"></i>
+                        </span>
+
+                        <input type="search"
+                               class="form-control"
+                               id="pesquisaUsuarios"
+                               placeholder="Nome, e-mail ou CPF..."
+                               aria-label="Pesquisar usuários">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0"
+                       id="tabelaUsuarios">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="ps-3">Usuário</th>
+                            <th scope="col">CPF</th>
+                            <th scope="col">Telefone</th>
+                            <th scope="col">Nível</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Cadastro</th>
+                            <th scope="col" class="text-center pe-3">
+                                Ações
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for usuario_item in lista_usuarios %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-semibold">
+                                    {{ usuario_item.nome or 'Sem nome' }}
+                                </div>
+                                <small class="text-muted">
+                                    {{ usuario_item.email or 'Sem e-mail' }}
+                                </small>
+                            </td>
+
+                            <td>{{ usuario_item.cpf or '-' }}</td>
+                            <td>{{ usuario_item.telefone or '-' }}</td>
+
+                            <td>
+                                <span class="badge text-bg-secondary">
+                                    {{ usuario_item.nivel or 'comum' }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% set status = (usuario_item.ativo or '')|string|lower %}
+
+                                {% if status in ['sim', '1', 'true', 'ativo'] %}
+                                    <span class="badge text-bg-success">
+                                        Ativo
+                                    </span>
+                                {% else %}
+                                    <span class="badge text-bg-danger">
+                                        Inativo
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if usuario_item.data_cadastro %}
+                                    {{ usuario_item.data_cadastro.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            <td class="text-center pe-3">
+                                <div class="d-inline-flex align-items-center gap-1">
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            title="Editar usuário"
+                                            aria-label="Editar usuário"
+                                            disabled>
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-warning"
+                                            title="Ativar ou desativar usuário"
+                                            aria-label="Ativar ou desativar usuário"
+                                            disabled>
+                                        <i class="bi bi-power"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            title="Excluir usuário"
+                                            aria-label="Excluir usuário"
+                                            disabled>
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="bi bi-people fs-2 text-muted"></i>
+
+                                <p class="mb-1 mt-2 fw-semibold">
+                                    Nenhum usuário encontrado
+                                </p>
+
+                                <p class="text-muted small mb-0">
+                                    Cadastre um usuário para começar.
+                                </p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+            <div id="mensagemPesquisa"
+                 class="text-center text-muted py-4 d-none">
+                Nenhum usuário corresponde à pesquisa.
+            </div>
+        </div>
+
+        <div class="card-footer bg-transparent">
+            <small class="text-muted">
+                Total de usuários:
+                <strong id="totalUsuarios">{{ lista_usuarios|length }}</strong>
+            </small>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- Modal: Cadastrar usuário -->
+<div class="modal fade"
+     id="modalNovoUsuario"
+     tabindex="-1"
+     aria-labelledby="tituloModalNovoUsuario"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content profile-modal">
+
+            <!-- Cabeçalho -->
+            <div class="modal-header profile-modal-header">
+                <div>
+                    <h5 class="modal-title" id="tituloModalNovoUsuario">
+                        <i class="bi bi-person-plus me-2"></i>
+                        Cadastrar usuário
+                    </h5>
+
+                    <p class="mb-0">
+                        Preencha os dados para cadastrar um novo usuário.
+                    </p>
+                </div>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"
+                        aria-label="Fechar">
+                </button>
+            </div>
+
+            <form id="formNovoUsuario"
+                  enctype="multipart/form-data">
+
+                <div class="modal-body profile-modal-body">
+
+                    <!-- Dados pessoais -->
+                    <div class="profile-section">
+
+
+                        <!-- Foto do usuário -->
+                    <div class="mb-3">
+                        <h6 class="profile-section-title">
+                            <i class="bi bi-camera me-2"></i>
+                            Foto do usuário
+                        </h6>
+
+                        <div class="d-flex align-items-center gap-3">
+                            <img
+                                src="{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}"
+                                alt="Pré-visualização da foto"
+                                id="previewFotoNovoUsuario"
+                                class="rounded-circle"
+                                style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;"
+                            >
+
+                            <div class="flex-grow-1">
+                                <input
+                                    type="file"
+                                    class="form-control form-control-sm"
+                                    id="fotoNovoUsuario"
+                                    name="foto"
+                                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                >
+
+                                <small class="text-muted">
+                                    JPG, PNG ou WEBP — máximo 2 MB.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                        <h6 class="profile-section-title">
+                            <i class="bi bi-person me-2"></i>
+                            Dados pessoais
+                        </h6>
+
+                        <div class="row g-3">
+
+                            <div class="col-12">
+                                <label for="novoNome" class="form-label">
+                                    Nome completo *
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoNome"
+                                       name="nome"
+                                       maxlength="100"
+                                       required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="novoCpf" class="form-label">
+                                    CPF
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoCpf"
+                                       name="cpf"
+                                       maxlength="14"
+                                       placeholder="000.000.000-00">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="novoTelefone" class="form-label">
+                                    Telefone
+                                </label>
+
+                                <input type="tel"
+                                       class="form-control"
+                                       id="novoTelefone"
+                                       name="telefone"
+                                       maxlength="20"
+                                       placeholder="(00) 00000-0000">
+                            </div>
+
+                            <div class="col-12">
+                                <label for="novoEmail" class="form-label">
+                                    E-mail *
+                                </label>
+
+                                <input type="email"
+                                       class="form-control"
+                                       id="novoEmail"
+                                       name="email"
+                                       maxlength="100"
+                                       required>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Endereço -->
+                    <div class="profile-section mt-4">
+
+                        <h6 class="profile-section-title">
+                            <i class="bi bi-geo-alt me-2"></i>
+                            Endereço
+                        </h6>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-4">
+                                <label for="novoCep" class="form-label">
+                                    CEP
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoCep"
+                                       name="cep"
+                                       maxlength="10">
+                            </div>
+
+                            <div class="col-md-8">
+                                <label for="novoEndereco" class="form-label">
+                                    Endereço
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoEndereco"
+                                       name="endereco"
+                                       maxlength="200">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="novoNumero" class="form-label">
+                                    Número
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoNumero"
+                                       name="numero"
+                                       maxlength="10">
+                            </div>
+
+                            <div class="col-md-9">
+                                <label for="novoComplemento" class="form-label">
+                                    Complemento
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoComplemento"
+                                       name="complemento"
+                                       maxlength="100">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="novoBairro" class="form-label">
+                                    Bairro
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoBairro"
+                                       name="bairro"
+                                       maxlength="100">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="novoCidade" class="form-label">
+                                    Cidade
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="novoCidade"
+                                       name="cidade"
+                                       maxlength="100">
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="novoEstado" class="form-label">
+                                    Estado
+                                </label>
+
+                                <select class="form-select"
+                                        id="novoEstado"
+                                        name="estado">
+                                    <option value="">Selecione</option>
+
+                                    {% for uf in [
+                                        'AC', 'AL', 'AP', 'AM', 'BA', 'CE',
+                                        'DF', 'ES', 'GO', 'MA', 'MT', 'MS',
+                                        'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
+                                        'RJ', 'RN', 'RS', 'RO', 'RR', 'SC',
+                                        'SP', 'SE', 'TO'
+                                    ] %}
+                                        <option value="{{ uf }}">
+                                            {{ uf }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Acesso ao sistema -->
+                    <div class="profile-section mt-4">
+
+                        <h6 class="profile-section-title">
+                            <i class="bi bi-shield-lock me-2"></i>
+                            Acesso ao sistema
+                        </h6>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label for="novoNivel" class="form-label">
+                                    Nível de acesso *
+                                </label>
+
+                                <select class="form-select"
+                                        id="novoNivel"
+                                        name="nivel"
+                                        required>
+                                    <option value="comum" selected>
+                                        Comum
+                                    </option>
+
+                                    <option value="Administrador">
+                                        Administrador
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="novaSenha" class="form-label">
+                                    Senha *
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       id="novaSenha"
+                                       name="senha"
+                                       minlength="8"
+                                       autocomplete="new-password"
+                                       required>
+
+                                <small class="text-muted">
+                                    Mínimo de 8 caracteres.
+                                </small>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="confirmarNovaSenha"
+                                       class="form-label">
+                                    Confirmar senha *
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       id="confirmarNovaSenha"
+                                       name="confirmar_senha"
+                                       minlength="8"
+                                       autocomplete="new-password"
+                                       required>
+                            </div>
+
+                        </div>
+
+                        <small class="text-muted d-block mt-3">
+                            O usuário será cadastrado como ativo por padrão.
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <!-- Rodapé -->
+                <div class="modal-footer profile-modal-footer">
+
+                    <button type="button"
+                            class="btn btn-cancelar"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-salvar-perfil"
+                            id="btnSalvarNovoUsuario">
+                        <i class="bi bi-check-lg me-1"></i>
+                        Salvar usuário
+                    </button>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Pesquisa de usuários
+    const campoPesquisa = document.getElementById("pesquisaUsuarios");
+    const tabela = document.getElementById("tabelaUsuarios");
+    const mensagemPesquisa = document.getElementById("mensagemPesquisa");
+    const totalUsuarios = document.getElementById("totalUsuarios");
+
+    if (campoPesquisa && tabela) {
+        const linhas = Array.from(
+            tabela.querySelectorAll("tbody tr")
+        ).filter(linha => linha.querySelectorAll("td").length === 7);
+
+        campoPesquisa.addEventListener("input", function () {
+            const termo = campoPesquisa.value
+                .trim()
+                .toLocaleLowerCase("pt-BR");
+
+            let quantidadeVisivel = 0;
+
+            linhas.forEach(function (linha) {
+                const corresponde = linha.textContent
+                    .toLocaleLowerCase("pt-BR")
+                    .includes(termo);
+
+                linha.classList.toggle("d-none", !corresponde);
+
+                if (corresponde) {
+                    quantidadeVisivel++;
+                }
+            });
+
+            mensagemPesquisa.classList.toggle(
+                "d-none",
+                quantidadeVisivel > 0 || linhas.length === 0
+            );
+
+            totalUsuarios.textContent = quantidadeVisivel;
+        });
+    }
+
+    // Pré-visualização da foto
+    const inputFoto = document.getElementById("fotoNovoUsuario");
+    const previewFoto = document.getElementById("previewFotoNovoUsuario");
+    const modalNovoUsuario = document.getElementById("modalNovoUsuario");
+
+    if (inputFoto && previewFoto) {
+        const fotoPadrao = previewFoto.src;
+        let urlTemporaria = null;
+
+        inputFoto.addEventListener("change", function () {
+            const arquivo = this.files[0];
+
+            if (urlTemporaria) {
+                URL.revokeObjectURL(urlTemporaria);
+                urlTemporaria = null;
+            }
+
+            if (!arquivo) {
+                previewFoto.src = fotoPadrao;
+                return;
+            }
+
+            const formatosPermitidos = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            if (!formatosPermitidos.includes(arquivo.type)) {
+                alert("Selecione uma imagem JPG, PNG ou WEBP.");
+                this.value = "";
+                previewFoto.src = fotoPadrao;
+                return;
+            }
+
+            if (arquivo.size > 2 * 1024 * 1024) {
+                alert("A foto deve ter no máximo 2 MB.");
+                this.value = "";
+                previewFoto.src = fotoPadrao;
+                return;
+            }
+
+            urlTemporaria = URL.createObjectURL(arquivo);
+            previewFoto.src = urlTemporaria;
+        });
+
+        if (modalNovoUsuario) {
+            modalNovoUsuario.addEventListener("hidden.bs.modal", function () {
+                inputFoto.value = "";
+
+                if (urlTemporaria) {
+                    URL.revokeObjectURL(urlTemporaria);
+                    urlTemporaria = null;
+                }
+
+                previewFoto.src = fotoPadrao;
+            });
+        }
+    }
+});
+</script>
+
+{% endblock %}

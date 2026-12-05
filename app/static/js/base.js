@@ -1,5 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
 
+
     // =====================================================
     // 1. MENU LATERAL (SIDEBAR)
     // =====================================================
@@ -8,97 +9,89 @@ document.addEventListener("DOMContentLoaded", function () {
     const sidebar = document.getElementById("sidebar");
 
     function atualizarEstadoMenu() {
-        if (!sidebar) return;
+        if (!sidebar || !sidebarToggle) return;
 
-        if (window.innerWidth <= 768) {
-            sidebar.classList.remove("sidebar-collapsed");
+        const mobile = window.innerWidth <= 768;
+
+        // Remove os estados anteriores para evitar conflitos
+        document.body.classList.remove(
+            "sidebar-open",
+            "sidebar-collapsed"
+        );
+
+        if (mobile) {
+            // No celular, o menu começa fechado
+            sidebarToggle.setAttribute("aria-expanded", "false");
+            sidebarToggle.setAttribute("aria-label", "Abrir menu");
         } else {
-            sidebar.classList.remove("sidebar-open");
-        }
-
-        if (sidebarToggle) {
-            const aberto = window.innerWidth <= 768
-                ? sidebar.classList.contains("sidebar-open")
-                : !sidebar.classList.contains("sidebar-collapsed");
-
-            sidebarToggle.setAttribute("aria-expanded", String(aberto));
+            // No desktop, o menu começa expandido
+            sidebarToggle.setAttribute("aria-expanded", "true");
+            sidebarToggle.setAttribute("aria-label", "Fechar menu");
         }
     }
 
     if (sidebarToggle && sidebar) {
+
         sidebarToggle.addEventListener("click", function () {
-            if (window.innerWidth <= 768) {
-                sidebar.classList.toggle("sidebar-open");
+            const mobile = window.innerWidth <= 768;
+
+            if (mobile) {
+                // Celular: abre ou fecha o menu abaixo da barra superior
+                document.body.classList.toggle("sidebar-open");
+
+                const aberto = document.body.classList.contains(
+                    "sidebar-open"
+                );
+
+                sidebarToggle.setAttribute(
+                    "aria-expanded",
+                    String(aberto)
+                );
+
+                sidebarToggle.setAttribute(
+                    "aria-label",
+                    aberto ? "Fechar menu" : "Abrir menu"
+                );
+
             } else {
-                sidebar.classList.toggle("sidebar-collapsed");
+                // Desktop: recolhe ou expande o menu lateral
+                document.body.classList.toggle("sidebar-collapsed");
+
+                const aberto = !document.body.classList.contains(
+                    "sidebar-collapsed"
+                );
+
+                sidebarToggle.setAttribute(
+                    "aria-expanded",
+                    String(aberto)
+                );
+
+                sidebarToggle.setAttribute(
+                    "aria-label",
+                    aberto ? "Fechar menu" : "Abrir menu"
+                );
             }
-
-            const aberto = window.innerWidth <= 768
-                ? sidebar.classList.contains("sidebar-open")
-                : !sidebar.classList.contains("sidebar-collapsed");
-
-            sidebarToggle.setAttribute("aria-expanded", String(aberto));
-            sidebarToggle.setAttribute(
-                "aria-label",
-                aberto ? "Fechar menu" : "Abrir menu"
-            );
         });
 
+        // Fecha o menu após selecionar uma opção no celular
         document.querySelectorAll(".sidebar-link").forEach(function (link) {
             link.addEventListener("click", function () {
                 if (window.innerWidth <= 768) {
-                    sidebar.classList.remove("sidebar-open");
+                    document.body.classList.remove("sidebar-open");
 
                     sidebarToggle.setAttribute("aria-expanded", "false");
+                    sidebarToggle.setAttribute("aria-label", "Abrir menu");
                 }
             });
         });
 
+        // Atualiza o estado quando a tela muda de tamanho
         window.addEventListener("resize", atualizarEstadoMenu);
+
+        // Inicializa o menu de acordo com a largura da tela
+        atualizarEstadoMenu();
     }
 
-
-    // =====================================================
-    // 2. ANIMAÇÃO DOS MENUS DROPDOWN
-    // =====================================================
-
-    const dropdownMenus = document.querySelectorAll(".user-dropdown-menu");
-
-    dropdownMenus.forEach(function (menu) {
-        const dropdown = menu.closest(".dropdown");
-
-        if (!dropdown || typeof bootstrap === "undefined") {
-            return;
-        }
-
-        const toggle = dropdown.querySelector(
-            '[data-bs-toggle="dropdown"]'
-        );
-
-        if (!toggle) return;
-
-        toggle.addEventListener("hide.bs.dropdown", function (event) {
-            if (menu.dataset.animandoFechamento === "true") {
-                return;
-            }
-
-            event.preventDefault();
-
-            menu.dataset.animandoFechamento = "true";
-            menu.classList.add("is-closing");
-
-            window.setTimeout(function () {
-                menu.classList.remove("is-closing");
-                menu.dataset.animandoFechamento = "false";
-
-                const instancia = bootstrap.Dropdown.getInstance(toggle);
-
-                if (instancia) {
-                    instancia.hide();
-                }
-            }, 180);
-        });
-    });
 
 
     // =====================================================
@@ -214,20 +207,20 @@ document.addEventListener("DOMContentLoaded", function () {
                     // -------------------------------------
 
                     if (data.nome) {
-                        // Atualiza o nome do cabeçalho.
-                        const nomeTopo = document.querySelector(
-                            ".user-name, #nomeUsuarioTopo, #nomeUsuario"
-                        );
+                    // Atualiza o nome do cabeçalho.
+                    const nomeTopo = document.querySelector(
+                        ".user-name, #nomeUsuarioTopo, #nomeUsuario"
+                    );
 
-                        if (nomeTopo) {
-                            nomeTopo.textContent = data.nome;
-                        }
-
-                        // Atualiza outros elementos que exibem o nome.
-                        document.querySelectorAll(".nome-usuario").forEach(function (elemento) {
-                            elemento.textContent = data.nome;
-                        });
+                    if (nomeTopo) {
+                        nomeTopo.textContent = data.nome;
                     }
+
+                    // Atualiza outros elementos que exibem o nome.
+                    document.querySelectorAll(".nome-usuario").forEach(function (elemento) {
+                        elemento.textContent = data.nome;
+                    });
+                }
 
                     // -------------------------------------
                     // ATUALIZAR A FOTO DE PERFIL
@@ -418,12 +411,25 @@ document.addEventListener("DOMContentLoaded", function () {
                     );
                 }
 
+                
                 if (data.status === "sucesso") {
-                    mostrarMensagem(
-                        data.mensagem ||
-                        "Configurações salvas com sucesso!",
+                    await mostrarMensagem(
+                        data.mensagem || "Configurações salvas com sucesso!",
                         "sucesso"
                     );
+
+                    const modalElemento = document.getElementById(
+                        "modalConfiguracoes"
+                    );
+
+                    if (modalElemento) {
+                        const modalInstancia =
+                            bootstrap.Modal.getInstance(modalElemento);
+
+                        if (modalInstancia) {
+                            modalInstancia.hide();
+                        }
+                    }
                 } else {
                     mostrarMensagem(
                         data.mensagem ||
@@ -431,6 +437,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         "aviso"
                     );
                 }
+
 
             } catch (error) {
                 console.error(
@@ -481,66 +488,26 @@ document.addEventListener("DOMContentLoaded", function () {
     // 9. EXIBIR MENSAGENS
     // =====================================================
 
-    function mostrarMensagem(mensagem, tipo = "info") {
-        const funcoesMensagem = {
-            sucesso: "mensagemSucesso",
-            aviso: "mensagemAviso",
-            erro: "mensagemErro"
-        };
-
-        const nomeFuncao = funcoesMensagem[tipo];
-
-        if (
-            nomeFuncao &&
-            typeof window[nomeFuncao] === "function"
-        ) {
-            window[nomeFuncao](mensagem);
-            return;
-        }
-
-        const classe = {
-            sucesso: "success",
-            aviso: "warning",
-            erro: "danger",
-            info: "info"
-        }[tipo] || "info";
-
-        const alerta = document.createElement("div");
-
-        alerta.className =
-            `alert alert-${classe} alert-dismissible fade show`;
-
-        alerta.setAttribute("role", "alert");
-        alerta.style.position = "fixed";
-        alerta.style.top = "20px";
-        alerta.style.right = "20px";
-        alerta.style.zIndex = "20000";
-        alerta.style.maxWidth = "90vw";
-        alerta.style.width = "400px";
-
-        const texto = document.createElement("span");
-        texto.textContent = mensagem;
-
-        const fechar = document.createElement("button");
-        fechar.type = "button";
-        fechar.className = "btn-close";
-        fechar.setAttribute("aria-label", "Fechar");
-
-        fechar.addEventListener("click", function () {
-            alerta.remove();
-        });
-
-        alerta.appendChild(texto);
-        alerta.appendChild(fechar);
-
-        document.body.appendChild(alerta);
-
-        window.setTimeout(function () {
-            if (alerta.isConnected) {
-                alerta.remove();
-            }
-        }, 5000);
+    
+function mostrarMensagem(mensagem, tipo = "info") {
+    if (!window.Mensagens) {
+        console.error(
+            "Mensagens.js não foi carregado corretamente."
+        );
+        return;
     }
+
+    const funcoesMensagem = {
+        sucesso: "sucesso",
+        aviso: "aviso",
+        erro: "erro",
+        info: "info"
+    };
+
+    const nomeFuncao = funcoesMensagem[tipo] || "info";
+
+    window.Mensagens[nomeFuncao](mensagem);
+}
 
 
     // =====================================================
@@ -548,39 +515,99 @@ document.addEventListener("DOMContentLoaded", function () {
     // =====================================================
 
     function mostrarLoading(mensagem = "Carregando...") {
-        if (typeof window.mostrarLoading === "function") {
-            window.mostrarLoading(mensagem);
+        if (!window.Mensagens) {
+            console.error(
+                "Mensagens.js não foi carregado corretamente."
+            );
             return;
         }
 
-        const loading = document.getElementById("loadingOverlay");
-
-        if (loading) {
-            loading.classList.remove("d-none");
-            loading.setAttribute("aria-hidden", "false");
-
-            const texto = loading.querySelector(
-                ".loading-text, .loading-mensagem"
-            );
-
-            if (texto) {
-                texto.textContent = mensagem;
-            }
-        }
+        window.Mensagens.carregar(mensagem);
     }
 
     function ocultarLoading() {
-        if (typeof window.ocultarLoading === "function") {
-            window.ocultarLoading();
+        if (!window.Mensagens) {
+            console.error(
+                "Mensagens.js não foi carregado corretamente."
+            );
             return;
         }
 
-        const loading = document.getElementById("loadingOverlay");
-
-        if (loading) {
-            loading.classList.add("d-none");
-            loading.setAttribute("aria-hidden", "true");
-        }
+        window.Mensagens.fecharCarregamento();
     }
 
+
+
+    // =====================================================
+    // MODAL DE CONFIGURAÇÕES — LOGO E ÍCONE
+    // =====================================================
+
+    const inputLogo = document.getElementById("logoSistema");
+    const inputIcone = document.getElementById("iconeSistema");
+
+    const previewLogo = document.querySelector(
+        "#modalConfiguracoes .configuracoes-logo-preview"
+    );
+
+    const previewIcone = document.querySelector(
+        "#modalConfiguracoes .configuracoes-icone-preview"
+    );
+
+    const btnTrocarLogo = document.getElementById("btnTrocarLogo");
+    const btnTrocarIcone = document.getElementById("btnTrocarIcone");
+
+    // Abre o seletor de arquivos ao clicar nos botões.
+    if (btnTrocarLogo && inputLogo) {
+        btnTrocarLogo.addEventListener("click", function () {
+            inputLogo.click();
+        });
+    }
+
+    if (btnTrocarIcone && inputIcone) {
+        btnTrocarIcone.addEventListener("click", function () {
+            inputIcone.click();
+        });
+    }
+
+    // Pré-visualização da imagem selecionada.
+    function configurarPreviewImagem(input, preview, descricao) {
+        if (!input || !preview) return;
+
+        input.addEventListener("change", function () {
+            const arquivo = input.files[0];
+
+            if (!arquivo) return;
+
+            if (!arquivo.type.startsWith("image/")) {
+                alert("Selecione um arquivo de imagem válido.");
+                input.value = "";
+                return;
+            }
+
+            const leitor = new FileReader();
+
+            leitor.onload = function (evento) {
+                preview.src = evento.target.result;
+            };
+
+            leitor.onerror = function () {
+                alert("Não foi possível carregar a imagem selecionada.");
+                input.value = "";
+            };
+
+            leitor.readAsDataURL(arquivo);
+        });
+    }
+
+    configurarPreviewImagem(
+        inputLogo,
+        previewLogo,
+        "logo"
+    );
+
+    configurarPreviewImagem(
+        inputIcone,
+        previewIcone,
+        "ícone"
+    );
 });
