@@ -1,0 +1,759 @@
+
+{% extends "painel/base.html" %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <div class="mb-3 d-flex flex-wrap gap-2">
+        <button type="button"
+                class="btn btn-primary"
+                id="btnNovoCargo"
+                data-bs-toggle="modal"
+                data-bs-target="#modalCargo">
+            <i class="bi bi-briefcase me-1"></i>
+            Novo cargo
+        </button>
+
+        <button type="button"
+                class="btn btn-danger"
+                id="btnExcluirSelecionados"
+                disabled>
+            <i class="bi bi-trash me-1"></i>
+            Excluir selecionados
+            <span class="badge text-bg-light ms-1" id="quantidadeSelecionados">0</span>
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-transparent py-3">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md">
+                    <h2 class="h6 mb-0">Cargos</h2>
+                    <small class="text-muted">
+                        Consulte e gerencie os cargos cadastrados.
+                    </small>
+                </div>
+
+                <div class="col-12 col-md-5 col-lg-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent">
+                            <i class="bi bi-search"></i>
+                        </span>
+
+                        <input type="search"
+                               class="form-control"
+                               id="pesquisaCargos"
+                               placeholder="Pesquisar cargo..."
+                               aria-label="Pesquisar cargos">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0"
+                       id="tabelaCargos">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col"
+                                class="ps-3 text-center"
+                                style="width: 48px;">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       id="selecionarTodosCargos"
+                                       aria-label="Selecionar cargos visíveis">
+                            </th>
+
+                            <th scope="col" style="width: 100px;">
+                                Código
+                            </th>
+
+                            <th scope="col">
+                                Nome do cargo
+                            </th>
+
+                            <th scope="col"
+                                class="text-center pe-3"
+                                style="width: 130px;">
+                                Ações
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="corpoTabelaCargos">
+                        <tr>
+                            <td colspan="4" class="text-center py-5">
+                                <span class="spinner-border spinner-border-sm me-2"
+                                      aria-hidden="true"></span>
+                                Carregando cargos...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="mensagemPesquisa"
+                 class="text-center text-muted py-4 d-none">
+                Nenhum cargo corresponde à pesquisa.
+            </div>
+        </div>
+
+        <div class="card-footer bg-transparent">
+            <small class="text-muted">
+                Total de cargos:
+                <strong id="totalCargos">0</strong>
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para cadastrar e editar cargos -->
+<div class="modal fade"
+     id="modalCargo"
+     tabindex="-1"
+     aria-labelledby="tituloModalCargo"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content profile-modal">
+
+            <div class="modal-header profile-modal-header">
+                <div>
+                    <h5 class="modal-title" id="tituloModalCargo">
+                        <i class="bi bi-briefcase me-2"></i>
+                        Cadastrar cargo
+                    </h5>
+
+                    <p class="mb-0" id="descricaoModalCargo">
+                        Preencha o nome para cadastrar um novo cargo.
+                    </p>
+                </div>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"
+                        aria-label="Fechar">
+                </button>
+            </div>
+
+            <form id="formCargo"
+                  action="{{ url_for('cargos.salvar') }}"
+                  method="POST">
+
+                <input type="hidden" name="id" id="idCargo">
+
+                <div class="modal-body profile-modal-body">
+                    <div class="profile-section">
+                        <h6 class="profile-section-title">
+                            <i class="bi bi-card-text me-2"></i>
+                            Dados do cargo
+                        </h6>
+
+                        <div>
+                            <label for="nomeCargo" class="form-label">
+                                Nome do cargo *
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   id="nomeCargo"
+                                   name="nome"
+                                   maxlength="100"
+                                   autocomplete="off"
+                                   placeholder="Ex.: Analista Financeiro"
+                                   required>
+
+                            <small class="text-muted">
+                                Informe um nome com até 100 caracteres.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer profile-modal-footer">
+                    <button type="button"
+                            class="btn btn-cancelar"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-salvar-perfil"
+                            id="btnSalvarCargo">
+                        <i class="bi bi-check-lg me-1"></i>
+                        Salvar cargo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const tabela = document.getElementById("tabelaCargos");
+    const corpoTabela = document.getElementById("corpoTabelaCargos");
+    const formulario = document.getElementById("formCargo");
+    const modalElemento = document.getElementById("modalCargo");
+
+    const botaoNovo = document.getElementById("btnNovoCargo");
+    const botaoSalvar = document.getElementById("btnSalvarCargo");
+
+    const campoId = document.getElementById("idCargo");
+    const campoNome = document.getElementById("nomeCargo");
+
+    const tituloModal = document.getElementById("tituloModalCargo");
+    const descricaoModal = document.getElementById("descricaoModalCargo");
+
+    const campoPesquisa = document.getElementById("pesquisaCargos");
+    const selecionarTodos = document.getElementById("selecionarTodosCargos");
+
+    const botaoExcluirSelecionados =
+        document.getElementById("btnExcluirSelecionados");
+
+    const quantidadeSelecionados =
+        document.getElementById("quantidadeSelecionados");
+
+    const mensagemPesquisa = document.getElementById("mensagemPesquisa");
+    const totalCargos = document.getElementById("totalCargos");
+
+    const urlListar = "{{ url_for('cargos.listar') }}";
+    const urlSalvar = "{{ url_for('cargos.salvar') }}";
+    const urlExcluir = "{{ url_for('cargos.excluir') }}";
+    const urlExcluirSelecionados =
+        "{{ url_for('cargos.excluir_selecionados') }}";
+
+    let cargos = [];
+    let enviando = false;
+
+    // Exibe mensagens usando o sistema de mensagens do projeto.
+    function mostrarMensagem(tipo, mensagem) {
+        if (
+            window.Mensagens &&
+            typeof window.Mensagens[tipo] === "function"
+        ) {
+            window.Mensagens[tipo](mensagem);
+            return;
+        }
+
+        if (window.Swal) {
+            Swal.fire({
+                icon: tipo === "sucesso"
+                    ? "success"
+                    : tipo === "aviso"
+                        ? "warning"
+                        : "error",
+
+                title: tipo === "sucesso"
+                    ? "Sucesso"
+                    : tipo === "aviso"
+                        ? "Atenção"
+                        : "Erro",
+
+                text: mensagem
+            });
+
+            return;
+        }
+
+        alert(mensagem);
+    }
+
+    async function requisicaoJson(url, opcoes = {}) {
+        const resposta = await fetch(url, {
+            ...opcoes,
+
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                ...(opcoes.headers || {})
+            }
+        });
+
+        let resultado;
+
+        try {
+            resultado = await resposta.json();
+        } catch {
+            throw new Error(
+                "O servidor retornou uma resposta inválida."
+            );
+        }
+
+        if (
+            !resposta.ok ||
+            (resultado && resultado.status === "erro")
+        ) {
+            throw new Error(
+                resultado.mensagem ||
+                "Não foi possível concluir a operação."
+            );
+        }
+
+        return resultado;
+    }
+
+    // Evita inserir valores recebidos do servidor como HTML executável.
+    function escaparHtml(valor) {
+        return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[caractere]);
+    }
+
+    // Retorna os cargos selecionados.
+    function obterSelecionados() {
+        return Array.from(
+            corpoTabela.querySelectorAll(".checkbox-cargo:checked")
+        );
+    }
+
+    // Atualiza os controles de seleção.
+    function atualizarSelecao() {
+        const checkboxes = Array.from(
+            corpoTabela.querySelectorAll(".checkbox-cargo")
+        );
+
+        const visiveis = checkboxes.filter(checkbox =>
+            !checkbox.closest("tr").classList.contains("d-none")
+        );
+
+        const selecionadosVisiveis = visiveis.filter(
+            checkbox => checkbox.checked
+        );
+
+        const selecionados = obterSelecionados();
+
+        quantidadeSelecionados.textContent = selecionados.length;
+
+        botaoExcluirSelecionados.disabled =
+            selecionados.length === 0;
+
+        selecionarTodos.checked =
+            visiveis.length > 0 &&
+            selecionadosVisiveis.length === visiveis.length;
+
+        selecionarTodos.indeterminate =
+            selecionadosVisiveis.length > 0 &&
+            selecionadosVisiveis.length < visiveis.length;
+    }
+
+    // Filtra os cargos pelo texto digitado.
+    function filtrarCargos() {
+        const termo = campoPesquisa.value
+            .trim()
+            .toLocaleLowerCase("pt-BR");
+
+        let visiveis = 0;
+
+        corpoTabela.querySelectorAll("tr[data-cargo-id]").forEach(linha => {
+            const corresponde = linha.textContent
+                .toLocaleLowerCase("pt-BR")
+                .includes(termo);
+
+            linha.classList.toggle("d-none", !corresponde);
+
+            if (corresponde) {
+                visiveis++;
+            }
+        });
+
+        const temCargos =
+            corpoTabela.querySelectorAll("tr[data-cargo-id]").length > 0;
+
+        mensagemPesquisa.classList.toggle(
+            "d-none",
+            !temCargos || visiveis > 0
+        );
+
+        totalCargos.textContent = visiveis;
+
+        atualizarSelecao();
+    }
+
+    // Monta a tabela com os dados recebidos da API.
+    function renderizarCargos() {
+        if (!cargos.length) {
+            corpoTabela.innerHTML = `
+                <tr id="linhaSemCargos">
+                    <td colspan="4" class="text-center py-5">
+                        <i class="bi bi-briefcase fs-2 text-muted"></i>
+
+                        <p class="mb-1 mt-2 fw-semibold">
+                            Nenhum cargo encontrado
+                        </p>
+
+                        <p class="text-muted small mb-0">
+                            Cadastre um cargo para começar.
+                        </p>
+                    </td>
+                </tr>
+            `;
+
+            totalCargos.textContent = "0";
+            mensagemPesquisa.classList.add("d-none");
+
+            atualizarSelecao();
+            return;
+        }
+
+        corpoTabela.innerHTML = cargos.map(cargo => `
+            <tr data-cargo-id="${escaparHtml(cargo.id)}">
+                <td class="ps-3 text-center">
+                    <input type="checkbox"
+                           class="form-check-input checkbox-cargo"
+                           value="${escaparHtml(cargo.id)}"
+                           aria-label="Selecionar cargo ${escaparHtml(cargo.nome)}">
+                </td>
+
+                <td class="text-muted">
+                    ${escaparHtml(cargo.id)}
+                </td>
+
+                <td class="fw-semibold">
+                    ${escaparHtml(cargo.nome || "Sem nome")}
+                </td>
+
+                <td class="text-center pe-3">
+                    <div class="d-inline-flex align-items-center gap-1">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary btn-editar-cargo"
+                                data-id="${escaparHtml(cargo.id)}"
+                                title="Editar cargo"
+                                aria-label="Editar cargo">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger btn-excluir-cargo"
+                                data-id="${escaparHtml(cargo.id)}"
+                                title="Excluir cargo"
+                                aria-label="Excluir cargo">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+
+        filtrarCargos();
+    }
+
+    // Busca os cargos na rota Flask.
+    async function carregarCargos() {
+        corpoTabela.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center py-5">
+                    <span class="spinner-border spinner-border-sm me-2"
+                          aria-hidden="true"></span>
+                    Carregando cargos...
+                </td>
+            </tr>
+        `;
+
+        try {
+            const resultado = await requisicaoJson(urlListar);
+
+            if (!Array.isArray(resultado)) {
+                throw new Error(
+                    resultado.mensagem ||
+                    "A listagem de cargos retornou um formato inválido."
+                );
+            }
+
+            cargos = resultado;
+            renderizarCargos();
+
+        } catch (erro) {
+            console.error("Erro ao carregar cargos:", erro);
+
+            corpoTabela.innerHTML = `
+                <tr>
+                    <td colspan="4"
+                        class="text-center text-danger py-5">
+                        Não foi possível carregar os cargos.
+                    </td>
+                </tr>
+            `;
+
+            totalCargos.textContent = "0";
+            mensagemPesquisa.classList.add("d-none");
+
+            mostrarMensagem("erro", erro.message);
+        }
+    }
+
+    // Limpa o formulário e restaura o modal para cadastro.
+    function limparFormulario() {
+        formulario.reset();
+
+        campoId.value = "";
+
+        tituloModal.innerHTML =
+            '<i class="bi bi-briefcase me-2"></i>Cadastrar cargo';
+
+        descricaoModal.textContent =
+            "Preencha o nome para cadastrar um novo cargo.";
+
+        botaoSalvar.innerHTML =
+            '<i class="bi bi-check-lg me-1"></i>Salvar cargo';
+    }
+
+    // Confirma ações destrutivas.
+    async function confirmarAcao(titulo, texto, confirmacao) {
+        if (window.Swal) {
+            const resultado = await Swal.fire({
+                icon: "warning",
+                title: titulo,
+                text: texto,
+                showCancelButton: true,
+                confirmButtonText: confirmacao,
+                cancelButtonText: "Cancelar",
+                reverseButtons: true
+            });
+
+            return resultado.isConfirmed;
+        }
+
+        return window.confirm(`${titulo}\n${texto}`);
+    }
+
+    // Abre o modal para um novo cargo.
+    botaoNovo.addEventListener("click", function () {
+        limparFormulario();
+    });
+
+    // Limpa o formulário ao fechar o modal.
+    modalElemento.addEventListener(
+        "hidden.bs.modal",
+        limparFormulario
+    );
+
+    // Pesquisa em tempo real.
+    campoPesquisa.addEventListener("input", filtrarCargos);
+
+    // Seleciona ou desmarca todos os cargos visíveis.
+    selecionarTodos.addEventListener("change", function () {
+        corpoTabela.querySelectorAll(".checkbox-cargo").forEach(checkbox => {
+            if (!checkbox.closest("tr").classList.contains("d-none")) {
+                checkbox.checked = selecionarTodos.checked;
+            }
+        });
+
+        atualizarSelecao();
+    });
+
+    // Atualiza a seleção quando um checkbox individual muda.
+    tabela.addEventListener("change", function (evento) {
+        if (evento.target.matches(".checkbox-cargo")) {
+            atualizarSelecao();
+        }
+    });
+
+    // Editar e excluir cargos individualmente.
+    tabela.addEventListener("click", async function (evento) {
+        const botaoEditar = evento.target.closest(".btn-editar-cargo");
+        const botaoExcluir = evento.target.closest(".btn-excluir-cargo");
+
+        if (botaoEditar) {
+            const cargo = cargos.find(item =>
+                String(item.id) === String(botaoEditar.dataset.id)
+            );
+
+            if (!cargo) {
+                mostrarMensagem("erro", "Cargo não encontrado.");
+                return;
+            }
+
+            limparFormulario();
+
+            campoId.value = cargo.id;
+            campoNome.value = cargo.nome || "";
+
+            tituloModal.innerHTML =
+                '<i class="bi bi-pencil me-2"></i>Editar cargo';
+
+            descricaoModal.textContent =
+                "Altere o nome do cargo selecionado.";
+
+            botaoSalvar.innerHTML =
+                '<i class="bi bi-check-lg me-1"></i>Salvar alterações';
+
+            bootstrap.Modal
+                .getOrCreateInstance(modalElemento)
+                .show();
+
+            return;
+        }
+
+        if (botaoExcluir) {
+            const id = botaoExcluir.dataset.id;
+
+            const cargo = cargos.find(item =>
+                String(item.id) === String(id)
+            );
+
+            const confirmado = await confirmarAcao(
+                "Excluir cargo?",
+                `Deseja realmente excluir o cargo "${cargo ? cargo.nome : ""}"? Esta ação não poderá ser desfeita.`,
+                "Sim, excluir"
+            );
+
+            if (!confirmado) {
+                return;
+            }
+
+            botaoExcluir.disabled = true;
+
+            try {
+                const resultado = await requisicaoJson(urlExcluir, {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({ id })
+                });
+
+                mostrarMensagem(
+                    "sucesso",
+                    resultado.mensagem || "Cargo excluído com sucesso."
+                );
+
+                await carregarCargos();
+
+            } catch (erro) {
+                console.error("Erro ao excluir cargo:", erro);
+                mostrarMensagem("erro", erro.message);
+
+            } finally {
+                botaoExcluir.disabled = false;
+            }
+        }
+    });
+
+    // Cadastra ou atualiza um cargo.
+    formulario.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+
+        if (enviando || !formulario.reportValidity()) {
+            return;
+        }
+
+        enviando = true;
+
+        const textoOriginal = botaoSalvar.innerHTML;
+
+        botaoSalvar.disabled = true;
+
+        botaoSalvar.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Salvando...';
+
+        try {
+            const resultado = await requisicaoJson(urlSalvar, {
+                method: "POST",
+                body: new FormData(formulario)
+            });
+
+            bootstrap.Modal
+                .getOrCreateInstance(modalElemento)
+                .hide();
+
+            mostrarMensagem(
+                "sucesso",
+                resultado.mensagem || "Cargo salvo com sucesso."
+            );
+
+            await carregarCargos();
+
+        } catch (erro) {
+            console.error("Erro ao salvar cargo:", erro);
+            mostrarMensagem("erro", erro.message);
+
+        } finally {
+            enviando = false;
+            botaoSalvar.disabled = false;
+            botaoSalvar.innerHTML = textoOriginal;
+        }
+    });
+
+    // Exclui os cargos selecionados.
+    botaoExcluirSelecionados.addEventListener(
+        "click",
+        async function () {
+            const ids = obterSelecionados().map(
+                checkbox => checkbox.value
+            );
+
+            if (!ids.length) {
+                mostrarMensagem(
+                    "aviso",
+                    "Selecione pelo menos um cargo."
+                );
+                return;
+            }
+
+            const confirmado = await confirmarAcao(
+                "Excluir cargos selecionados?",
+                `Você selecionou ${ids.length} cargo(s). Essa operação não poderá ser desfeita.`,
+                "Sim, excluir selecionados"
+            );
+
+            if (!confirmado) {
+                return;
+            }
+
+            const textoOriginal =
+                botaoExcluirSelecionados.innerHTML;
+
+            botaoExcluirSelecionados.disabled = true;
+
+            botaoExcluirSelecionados.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Excluindo...';
+
+            try {
+                const resultado = await requisicaoJson(
+                    urlExcluirSelecionados,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({ ids })
+                    }
+                );
+
+                mostrarMensagem(
+                    "sucesso",
+                    resultado.mensagem ||
+                    "Cargos excluídos com sucesso."
+                );
+
+                await carregarCargos();
+
+            } catch (erro) {
+                console.error(
+                    "Erro ao excluir cargos selecionados:",
+                    erro
+                );
+
+                mostrarMensagem("erro", erro.message);
+
+            } finally {
+                botaoExcluirSelecionados.innerHTML = textoOriginal;
+                atualizarSelecao();
+            }
+        }
+    );
+
+    // Carrega os dados ao abrir a página.
+    carregarCargos();
+});
+</script>
+{% endblock %}

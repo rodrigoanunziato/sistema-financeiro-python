@@ -9,8 +9,13 @@ from flask import (
     jsonify,
     current_app
 )
+from app.utils.auth import (
+    login_required,
+    tem_acesso_pagina,
+    primeiro_endpoint_permitido,
+)
+from app.utils.menu import MENU_SISTEMA
 from config import MODO_TESTE, EMAIL_SISTEMA, SENHA_PADRAO, NOME_SISTEMA, COR_PRIMARIA, COR_SECUNDARIA
-from app.utils.auth import login_required
 from app.database.conexao import conectar
 from app.utils.uploads import salvar_arquivo, excluir_arquivo
 
@@ -25,13 +30,34 @@ EXTENSOES_PERMITIDAS = {".jpg", ".jpeg", ".png", ".webp"}
 TAMANHO_MAXIMO_FOTO = 2 * 1024 * 1024  # 2 MB
 
 
+
+
 @painel.route("/painel")
 @login_required
 def index():
+    # Verifica se o usuário possui acesso ao Dashboard.
+    if not tem_acesso_pagina("dashboard"):
+        endpoint = primeiro_endpoint_permitido(MENU_SISTEMA)
+
+        if endpoint:
+            return redirect(url_for(endpoint))
+
+        # Encerra a sessão quando não há nenhuma página permitida.
+        session.clear()
+
+        flash(
+            "Você não possui permissão para acessar o sistema. "
+            "Entre em contato com o administrador.",
+            "danger"
+        )
+
+        return redirect(url_for("main.index"))
+
     usuario_id = session.get("usuario_id")
 
     conexao = None
     cursor = None
+    usuario = None
 
     try:
         conexao = conectar()
@@ -52,13 +78,21 @@ def index():
             conexao.close()
 
     if not usuario:
-        flash("Usuário não encontrado.", "error")
+        session.clear()
+
+        flash(
+            "Usuário não encontrado. Faça login novamente.",
+            "danger"
+        )
+
         return redirect(url_for("main.index"))
 
-    # Recupera o nome e a foto diretamente do banco.
+    # Atualiza o nome do usuário diretamente do banco.
     session["usuario_nome"] = usuario.get("nome")
 
+    # Recupera e valida o nome da foto do usuário.
     foto_banco = usuario.get("foto")
+
     foto_nome = (
         os.path.basename(str(foto_banco))
         if foto_banco
@@ -79,6 +113,8 @@ def index():
         usuario=usuario,
         usuario_perfil=usuario
     )
+
+
 
 
 @painel.route("/logout", methods=["POST"])

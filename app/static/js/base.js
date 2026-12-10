@@ -292,69 +292,103 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // =====================================================
-    // 6. CONSULTA DE CEP
-    // =====================================================
+    
+   // =====================================================
+   // 6. CONSULTA DE CEP — CADASTRO, EDIÇÃO E PERFIL
+   // =====================================================
 
-    const campoCep = document.getElementById("cep");
-    const campoRua = document.getElementById("rua");
-    const campoBairro = document.getElementById("bairro");
-    const campoCidade = document.getElementById("cidade");
-    const campoEstado = document.getElementById("estado");
+   const camposCep = document.querySelectorAll(
+       'input[name="cep"], input#cep, input[data-mask="cep"]'
+   );
 
-    if (campoCep) {
-        campoCep.addEventListener("blur", async function () {
-            const cep = campoCep.value.replace(/\D/g, "");
+   camposCep.forEach(function (campoCep) {
+       campoCep.addEventListener("blur", async function () {
+           const cep = campoCep.value.replace(/\D/g, "");
 
-            if (cep.length === 0) return;
+           if (!cep) return;
 
-            if (cep.length !== 8) {
-                mostrarMensagem("Informe um CEP válido.", "aviso");
-                return;
-            }
+           if (cep.length !== 8) {
+               mostrarMensagem("Informe um CEP válido.", "aviso");
+               return;
+           }
 
-            try {
-                const response = await fetch(
-                    `https://viacep.com.br/ws/${cep}/json/`
-                );
+           const formulario = campoCep.closest("form") || document;
 
-                if (!response.ok) {
-                    throw new Error("Não foi possível consultar o CEP.");
-                }
+           function localizarCampo(seletores) {
+               return formulario.querySelector(seletores);
+           }
 
-                const dados = await response.json();
+           const campoRua = localizarCampo(
+               '[name="endereco"], [name="rua"], #rua'
+           );
 
-                if (dados.erro) {
-                    mostrarMensagem("CEP não encontrado.", "aviso");
-                    return;
-                }
+           const campoBairro = localizarCampo(
+               '[name="bairro"], #bairro'
+           );
 
-                if (campoRua) {
-                    campoRua.value = dados.logradouro || "";
-                }
+           const campoCidade = localizarCampo(
+               '[name="cidade"], #cidade'
+           );
 
-                if (campoBairro) {
-                    campoBairro.value = dados.bairro || "";
-                }
+           const campoEstado = localizarCampo(
+               '[name="estado"], #estado'
+           );
 
-                if (campoCidade) {
-                    campoCidade.value = dados.localidade || "";
-                }
+           try {
+               const response = await fetch(
+                   `https://viacep.com.br/ws/${cep}/json/`
+               );
 
-                if (campoEstado) {
-                    campoEstado.value = dados.uf || "";
-                }
+               if (!response.ok) {
+                   throw new Error("Falha na consulta do CEP.");
+               }
 
-            } catch (error) {
-                console.error("Erro ao consultar CEP:", error);
+               const dados = await response.json();
 
-                mostrarMensagem(
-                    "Não foi possível consultar o CEP.",
-                    "erro"
-                );
-            }
-        });
-    }
+               if (dados.erro) {
+                   mostrarMensagem("CEP não encontrado.", "aviso");
+                   return;
+               }
+
+               if (campoRua) {
+                   campoRua.value = dados.logradouro || "";
+                   campoRua.dispatchEvent(
+                       new Event("input", { bubbles: true })
+                   );
+               }
+
+               if (campoBairro) {
+                   campoBairro.value = dados.bairro || "";
+                   campoBairro.dispatchEvent(
+                       new Event("input", { bubbles: true })
+                   );
+               }
+
+               if (campoCidade) {
+                   campoCidade.value = dados.localidade || "";
+                   campoCidade.dispatchEvent(
+                       new Event("input", { bubbles: true })
+                   );
+               }
+
+               if (campoEstado) {
+                   campoEstado.value = dados.uf || "";
+                   campoEstado.dispatchEvent(
+                       new Event("input", { bubbles: true })
+                   );
+               }
+
+           } catch (error) {
+               console.error("Erro ao consultar CEP:", error);
+
+               mostrarMensagem(
+                   "Não foi possível consultar o CEP. Tente novamente.",
+                   "erro"
+               );
+           }
+       });
+   });
+
 
 
     // =====================================================

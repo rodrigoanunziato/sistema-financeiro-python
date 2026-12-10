@@ -15,24 +15,22 @@ MENU_SISTEMA = [
         "submenu": []
     },
     {
-        "codigo": "menu_submenu",
-        "nome": "Menu Submenu",
-        "icone": "bi bi-people",
-        "endpoint": "usuarios.index",
+        "codigo": "cadastros",
+        "nome": "Cadastros",
+        "icone": "bi bi-folder2-open",
+        "endpoint": "cadastros",
         "submenu": [
             {
-                "codigo": "SubMenu 1",
-                "nome": "Listar usuários",
-                "icone": "bi bi-person-lines-fill",
-                "endpoint": None,
-                "permissao": "usuarios.visualizar",
+                "codigo": "cargos",
+                "nome": "Cargos",
+                "icone": "bi bi-briefcase",
+                "endpoint": "cargos.index",
             },
             {
                 "codigo": "SubMenu 2",
                 "nome": "Permissões",
                 "icone": "bi bi-shield-lock",
                 "endpoint": None,
-                "permissao": "usuarios.permissoes",
             },
         ],
     },

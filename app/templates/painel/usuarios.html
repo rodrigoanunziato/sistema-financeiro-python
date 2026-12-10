@@ -1,16 +1,29 @@
+
 {% extends "painel/base.html" %}
 
 {% block content %}
+
 <div class="container-fluid py-3">
 
-    <div class="mb-3">
-        <button type="button"
-                class="btn btn-primary"
-                data-bs-toggle="modal"
-                data-bs-target="#modalNovoUsuario">
-            <i class="bi bi-person-plus me-1"></i>
-            Novo usuário
-        </button>
+    <div class="mb-3 d-flex flex-wrap gap-2">
+
+    <button type="button"
+            class="btn btn-primary"
+            id="btnNovoUsuario"
+        <i class="bi bi-person-plus me-1"></i>
+        Novo usuário
+    </button>
+
+    <button type="button"
+            class="btn btn-danger"
+            id="btnExcluirSelecionados"
+            disabled>
+        <i class="bi bi-trash me-1"></i>
+        Excluir selecionados
+        <span class="badge text-bg-light ms-1"
+              id="quantidadeSelecionados">0</span>
+    </button>
+
     </div>
 
     <!-- Tabela de usuários -->
@@ -50,12 +63,20 @@
 
                     <thead class="table-light">
                         <tr>
-                            <th scope="col" class="ps-3">Usuário</th>
+                            <th scope="col" class="ps-3 text-center">
+                                <input type="checkbox"
+                                    class="form-check-input"
+                                    id="selecionarTodosUsuarios"
+                                    aria-label="Selecionar usuários visíveis">
+                            </th>
+
+                            <th scope="col">Usuário</th>
                             <th scope="col">CPF</th>
                             <th scope="col">Telefone</th>
                             <th scope="col">Nível</th>
                             <th scope="col">Status</th>
                             <th scope="col">Cadastro</th>
+
                             <th scope="col" class="text-center pe-3">
                                 Ações
                             </th>
@@ -64,14 +85,36 @@
 
                     <tbody>
                         {% for usuario_item in lista_usuarios %}
-                        <tr>
+                        {% set status_usuario = usuario_item.ativo|string|lower %}
+                        <tr class="{% if status_usuario not in ['sim', '1', 'true', 'ativo'] %}usuario-inativo{% endif %}">
+                            <td class="ps-3 text-center">
+                                <input type="checkbox"
+                                    class="form-check-input checkbox-usuario"
+                                    value="{{ usuario_item.id }}"
+                                    aria-label="Selecionar {{ usuario_item.nome or 'usuário' }}">
+                            </td>
+                            
                             <td class="ps-3">
-                                <div class="fw-semibold">
-                                    {{ usuario_item.nome or 'Sem nome' }}
+                                <div class="d-flex align-items-center gap-2">
+
+                                    <img
+                                        src="{% if usuario_item.foto %}{{ url_for('static', filename='img/usuarios/' ~ usuario_item.foto) }}{% else %}{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}{% endif %}"
+                                        alt="Foto de {{ usuario_item.nome or 'usuário' }}"
+                                        class="rounded-circle foto-tabela-usuario"
+                                        loading="lazy"
+                                        onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}';">
+
+                                    <div class="min-w-0">
+                                        <div class="fw-semibold text-truncate">
+                                            {{ usuario_item.nome or 'Sem nome' }}
+                                        </div>
+
+                                        <small class="text-muted text-truncate d-block">
+                                            {{ usuario_item.email or 'Sem e-mail' }}
+                                        </small>
+                                    </div>
+
                                 </div>
-                                <small class="text-muted">
-                                    {{ usuario_item.email or 'Sem e-mail' }}
-                                </small>
                             </td>
 
                             <td>{{ usuario_item.cpf or '-' }}</td>
@@ -107,38 +150,61 @@
 
                             <td class="text-center pe-3">
                                 <div class="d-inline-flex align-items-center gap-1">
+                                    
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-info btn-visualizar-usuario"
+                                            data-id="{{ usuario_item.id }}"
+                                            title="Visualizar usuário"
+                                            aria-label="Visualizar usuário">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
 
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-primary"
+                                            class="btn btn-sm btn-outline-primary btn-editar-usuario"
+                                            data-id="{{ usuario_item.id }}"
                                             title="Editar usuário"
-                                            aria-label="Editar usuário"
-                                            disabled>
+                                            aria-label="Editar usuário">
                                         <i class="bi bi-pencil"></i>
                                     </button>
 
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-warning"
+                                            class="btn btn-sm btn-outline-warning btn-status-usuario"
+                                            data-id="{{ usuario_item.id }}"
+                                            data-url="{{ url_for('usuarios.alternar_status', usuario_id=usuario_item.id) }}"
                                             title="Ativar ou desativar usuário"
-                                            aria-label="Ativar ou desativar usuário"
-                                            disabled>
+                                            aria-label="Ativar ou desativar usuário">
                                         <i class="bi bi-power"></i>
                                     </button>
 
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-danger"
+                                            class="btn btn-sm btn-outline-danger btn-excluir-usuario"
+                                            data-id="{{ usuario_item.id }}"
+                                            data-url="{{ url_for('usuarios.excluir', usuario_id=usuario_item.id) }}"
                                             title="Excluir usuário"
-                                            aria-label="Excluir usuário"
-                                            disabled>
+                                            aria-label="Excluir usuário">
                                         <i class="bi bi-trash"></i>
                                     </button>
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary btn-permissoes-usuario"
+                                            data-id="{{ usuario_item.id }}"
+                                            data-nome="{{ usuario_item.nome }}"
+                                            data-foto="{{ url_for('static', filename='img/usuarios/' ~ usuario_item.foto) if usuario_item.foto else url_for('static', filename='img/usuarios/sem_foto.webp') }}"
+                                            title="Permissões"
+                                            aria-label="Gerenciar permissões">
+
+                                        <i class="bi bi-shield-lock"></i>
+
+                                    </button>
+
 
                                 </div>
                             </td>
                         </tr>
 
                         {% else %}
-                        <tr>
-                            <td colspan="7" class="text-center py-5">
+                        <tr id="linhaSemUsuarios">
+                            <td colspan="8" class="text-center py-5">
                                 <i class="bi bi-people fs-2 text-muted"></i>
 
                                 <p class="mb-1 mt-2 fw-semibold">
@@ -173,17 +239,16 @@
 </div>
 
 
-<!-- Modal: Cadastrar usuário -->
+<!-- Modal: cadastrar e editar usuário -->
 <div class="modal fade"
      id="modalNovoUsuario"
      tabindex="-1"
      aria-labelledby="tituloModalNovoUsuario"
      aria-hidden="true">
 
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <div class="modal-content profile-modal">
 
-            <!-- Cabeçalho -->
             <div class="modal-header profile-modal-header">
                 <div>
                     <h5 class="modal-title" id="tituloModalNovoUsuario">
@@ -191,7 +256,7 @@
                         Cadastrar usuário
                     </h5>
 
-                    <p class="mb-0">
+                    <p class="mb-0" id="descricaoModalUsuario">
                         Preencha os dados para cadastrar um novo usuário.
                     </p>
                 </div>
@@ -204,45 +269,44 @@
             </div>
 
             <form id="formNovoUsuario"
+                  action="{{ url_for('usuarios.salvar') }}"
+                  method="POST"
                   enctype="multipart/form-data">
+
+                <input type="hidden" name="id" id="idUsuario">
 
                 <div class="modal-body profile-modal-body">
 
-                    <!-- Dados pessoais -->
+                    <!-- Foto -->
                     <div class="profile-section">
+                        <div class="mb-3">
+                            <h6 class="profile-section-title">
+                                <i class="bi bi-camera me-2"></i>
+                                Foto do usuário
+                            </h6>
 
+                            <div class="d-flex align-items-center gap-3">
+                                <img
+                                    src="{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}"
+                                    alt="Pré-visualização da foto"
+                                    id="previewFotoNovoUsuario"
+                                    class="rounded-circle"
+                                    style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;">
 
-                        <!-- Foto do usuário -->
-                    <div class="mb-3">
-                        <h6 class="profile-section-title">
-                            <i class="bi bi-camera me-2"></i>
-                            Foto do usuário
-                        </h6>
+                                <div class="flex-grow-1">
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        id="fotoNovoUsuario"
+                                        name="foto"
+                                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
 
-                        <div class="d-flex align-items-center gap-3">
-                            <img
-                                src="{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}"
-                                alt="Pré-visualização da foto"
-                                id="previewFotoNovoUsuario"
-                                class="rounded-circle"
-                                style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;"
-                            >
-
-                            <div class="flex-grow-1">
-                                <input
-                                    type="file"
-                                    class="form-control form-control-sm"
-                                    id="fotoNovoUsuario"
-                                    name="foto"
-                                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                >
-
-                                <small class="text-muted">
-                                    JPG, PNG ou WEBP — máximo 2 MB.
-                                </small>
+                                    <small class="text-muted">
+                                        JPG, PNG ou WEBP — máximo 2 MB.
+                                    </small>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
                         <h6 class="profile-section-title">
                             <i class="bi bi-person me-2"></i>
@@ -255,7 +319,6 @@
                                 <label for="novoNome" class="form-label">
                                     Nome completo *
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoNome"
@@ -268,11 +331,11 @@
                                 <label for="novoCpf" class="form-label">
                                     CPF
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoCpf"
                                        name="cpf"
+                                       data-mask="cpf"
                                        maxlength="14"
                                        placeholder="000.000.000-00">
                             </div>
@@ -281,11 +344,11 @@
                                 <label for="novoTelefone" class="form-label">
                                     Telefone
                                 </label>
-
                                 <input type="tel"
                                        class="form-control"
                                        id="novoTelefone"
                                        name="telefone"
+                                       data-mask="telefone"
                                        maxlength="20"
                                        placeholder="(00) 00000-0000">
                             </div>
@@ -294,7 +357,6 @@
                                 <label for="novoEmail" class="form-label">
                                     E-mail *
                                 </label>
-
                                 <input type="email"
                                        class="form-control"
                                        id="novoEmail"
@@ -304,12 +366,10 @@
                             </div>
 
                         </div>
-
                     </div>
 
                     <!-- Endereço -->
                     <div class="profile-section mt-4">
-
                         <h6 class="profile-section-title">
                             <i class="bi bi-geo-alt me-2"></i>
                             Endereço
@@ -321,11 +381,11 @@
                                 <label for="novoCep" class="form-label">
                                     CEP
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoCep"
                                        name="cep"
+                                       data-mask="cep"
                                        maxlength="10">
                             </div>
 
@@ -333,7 +393,6 @@
                                 <label for="novoEndereco" class="form-label">
                                     Endereço
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoEndereco"
@@ -345,7 +404,6 @@
                                 <label for="novoNumero" class="form-label">
                                     Número
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoNumero"
@@ -357,7 +415,6 @@
                                 <label for="novoComplemento" class="form-label">
                                     Complemento
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoComplemento"
@@ -369,7 +426,6 @@
                                 <label for="novoBairro" class="form-label">
                                     Bairro
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoBairro"
@@ -381,7 +437,6 @@
                                 <label for="novoCidade" class="form-label">
                                     Cidade
                                 </label>
-
                                 <input type="text"
                                        class="form-control"
                                        id="novoCidade"
@@ -393,12 +448,10 @@
                                 <label for="novoEstado" class="form-label">
                                     Estado
                                 </label>
-
                                 <select class="form-select"
                                         id="novoEstado"
                                         name="estado">
                                     <option value="">Selecione</option>
-
                                     {% for uf in [
                                         'AC', 'AL', 'AP', 'AM', 'BA', 'CE',
                                         'DF', 'ES', 'GO', 'MA', 'MT', 'MS',
@@ -406,9 +459,7 @@
                                         'RJ', 'RN', 'RS', 'RO', 'RR', 'SC',
                                         'SP', 'SE', 'TO'
                                     ] %}
-                                        <option value="{{ uf }}">
-                                            {{ uf }}
-                                        </option>
+                                        <option value="{{ uf }}">{{ uf }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
@@ -416,9 +467,8 @@
                         </div>
                     </div>
 
-                    <!-- Acesso ao sistema -->
+                    <!-- Acesso -->
                     <div class="profile-section mt-4">
-
                         <h6 class="profile-section-title">
                             <i class="bi bi-shield-lock me-2"></i>
                             Acesso ao sistema
@@ -435,62 +485,48 @@
                                         id="novoNivel"
                                         name="nivel"
                                         required>
-                                    <option value="comum" selected>
-                                        Comum
-                                    </option>
-
-                                    <option value="Administrador">
-                                        Administrador
-                                    </option>
+                                    <option value="">Selecione</option>
                                 </select>
                             </div>
 
                             <div class="col-md-6">
                                 <label for="novaSenha" class="form-label">
-                                    Senha *
+                                    Senha <span id="indicadorSenha">*</span>
                                 </label>
-
                                 <input type="password"
                                        class="form-control"
                                        id="novaSenha"
                                        name="senha"
                                        minlength="8"
-                                       autocomplete="new-password"
-                                       required>
-
-                                <small class="text-muted">
+                                       autocomplete="new-password">
+                                <small class="text-muted" id="ajudaSenha">
                                     Mínimo de 8 caracteres.
                                 </small>
                             </div>
 
                             <div class="col-md-6">
-                                <label for="confirmarNovaSenha"
-                                       class="form-label">
-                                    Confirmar senha *
+                                <label for="confirmarNovaSenha" class="form-label">
+                                    Confirmar senha
+                                    <span id="indicadorConfirmarSenha">*</span>
                                 </label>
-
                                 <input type="password"
                                        class="form-control"
                                        id="confirmarNovaSenha"
                                        name="confirmar_senha"
                                        minlength="8"
-                                       autocomplete="new-password"
-                                       required>
+                                       autocomplete="new-password">
                             </div>
 
                         </div>
 
-                        <small class="text-muted d-block mt-3">
+                        <small class="text-muted d-block mt-3" id="avisoStatusNovoUsuario">
                             O usuário será cadastrado como ativo por padrão.
                         </small>
-
                     </div>
 
                 </div>
 
-                <!-- Rodapé -->
                 <div class="modal-footer profile-modal-footer">
-
                     <button type="button"
                             class="btn btn-cancelar"
                             data-bs-dismiss="modal">
@@ -503,7 +539,6 @@
                         <i class="bi bi-check-lg me-1"></i>
                         Salvar usuário
                     </button>
-
                 </div>
 
             </form>
@@ -512,108 +547,2222 @@
 </div>
 
 
+
+<div class="offcanvas offcanvas-end"
+     tabindex="-1"
+     id="offcanvasVisualizarUsuario"
+     aria-labelledby="tituloOffcanvasUsuario"
+     style="--bs-offcanvas-width: 480px;">
+
+    <div class="offcanvas-header border-bottom">
+        <div>
+            <h5 class="offcanvas-title fw-semibold"
+                id="tituloOffcanvasUsuario">
+                <i class="bi bi-person-vcard me-2"></i>
+                Dados do usuário
+            </h5>
+
+            <small class="text-muted">
+                Visualização completa do cadastro
+            </small>
+        </div>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="offcanvas"
+                aria-label="Fechar">
+        </button>
+    </div>
+
+    <div class="offcanvas-body">
+
+        <!-- Identificação -->
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <img id="visualizarFotoUsuario"
+                 src="{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}"
+                 alt="Foto do usuário"
+                 class="rounded-circle border"
+                 style="width: 76px; height: 76px; object-fit: cover;">
+
+            <div class="min-w-0">
+                <h5 class="mb-1 text-break"
+                    id="visualizarNomeUsuario">
+                    Carregando...
+                </h5>
+
+                <div class="text-muted small text-break"
+                     id="visualizarEmailUsuario">
+                    -
+                </div>
+
+                <div class="mt-2">
+                    <span id="visualizarStatusUsuario"
+                          class="badge text-bg-secondary">
+                        -
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dados pessoais -->
+        <div class="border rounded-3 p-3 mb-3">
+            <h6 class="fw-semibold mb-3">
+                <i class="bi bi-person me-2"></i>
+                Dados pessoais
+            </h6>
+
+            <div class="row g-3">
+                <div class="col-6">
+                    <small class="text-muted d-block">ID</small>
+                    <span id="visualizarIdUsuario">-</span>
+                </div>
+
+                <div class="col-6">
+                    <small class="text-muted d-block">CPF</small>
+                    <span id="visualizarCpfUsuario">-</span>
+                </div>
+
+                <div class="col-12">
+                    <small class="text-muted d-block">Telefone</small>
+                    <span id="visualizarTelefoneUsuario">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Endereço -->
+        <div class="border rounded-3 p-3 mb-3">
+            <h6 class="fw-semibold mb-3">
+                <i class="bi bi-geo-alt me-2"></i>
+                Endereço
+            </h6>
+
+            <div class="row g-3">
+                <div class="col-6">
+                    <small class="text-muted d-block">CEP</small>
+                    <span id="visualizarCepUsuario">-</span>
+                </div>
+
+                <div class="col-6">
+                    <small class="text-muted d-block">Estado</small>
+                    <span id="visualizarEstadoUsuario">-</span>
+                </div>
+
+                <div class="col-12">
+                    <small class="text-muted d-block">Endereço</small>
+                    <span id="visualizarEnderecoUsuario">-</span>
+                </div>
+
+                <div class="col-6">
+                    <small class="text-muted d-block">Número</small>
+                    <span id="visualizarNumeroUsuario">-</span>
+                </div>
+
+                <div class="col-6">
+                    <small class="text-muted d-block">Complemento</small>
+                    <span id="visualizarComplementoUsuario">-</span>
+                </div>
+
+                <div class="col-12">
+                    <small class="text-muted d-block">Bairro</small>
+                    <span id="visualizarBairroUsuario">-</span>
+                </div>
+
+                <div class="col-12">
+                    <small class="text-muted d-block">Cidade</small>
+                    <span id="visualizarCidadeUsuario">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acesso ao sistema -->
+        <div class="border rounded-3 p-3 mb-3">
+            <h6 class="fw-semibold mb-3">
+                <i class="bi bi-shield-lock me-2"></i>
+                Acesso ao sistema
+            </h6>
+
+            <div class="row g-3">
+                <div class="col-6">
+                    <small class="text-muted d-block">Nível de acesso</small>
+                    <span id="visualizarNivelUsuario">-</span>
+                </div>
+
+                <div class="col-6">
+                    <small class="text-muted d-block">Data de cadastro</small>
+                    <span id="visualizarCadastroUsuario">-</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="border-top p-3 d-flex justify-content-end gap-2">
+        <button type="button"
+                class="btn btn-outline-secondary"
+                data-bs-dismiss="offcanvas">
+            Fechar
+        </button>
+
+        <button type="button"
+                class="btn btn-primary"
+                id="btnEditarDoOffcanvas">
+            <i class="bi bi-pencil me-1"></i>
+            Editar usuário
+        </button>
+    </div>
+</div>
+
+
+<!-- Modal de permissões do usuário -->
+<div class="modal fade"
+     id="modalPermissoesUsuario"
+     tabindex="-1"
+     aria-labelledby="tituloModalPermissoesUsuario"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <!-- Cabeçalho -->
+            <div class="modal-header profile-modal-header">
+
+                <div>
+                    <h5 class="modal-title" id="tituloModalPermissoesUsuario">
+                        <i class="bi bi-shield-lock me-2"></i>
+                        Permissões do usuário
+                    </h5>
+
+                    <small class="text-white">
+                        Defina as ações e páginas permitidas para este usuário.
+                    </small>
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Fechar">
+                </button>
+
+            </div>
+
+            <!-- Conteúdo -->
+            <div class="modal-body">
+
+                <!-- Usuário selecionado -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+
+                            <div class="d-flex align-items-center gap-3">
+
+                                <!-- Foto do usuário -->
+                                <img
+                                    id="fotoUsuarioPermissoes"
+                                    src="{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}"
+                                    alt="Foto do usuário"
+                                    class="rounded-circle"
+                                    style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;"
+                                >
+
+                                <!-- Identificação -->
+                                <div class="flex-grow-1">
+
+                                    <div class="text-muted small">
+                                        Usuário selecionado
+                                    </div>
+
+                                    <div class="fw-semibold" id="nomeUsuarioPermissoes">
+                                        Nenhum usuário selecionado
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <input type="hidden"
+                                id="idUsuarioPermissoes"
+                                name="id_usuario">
+
+                        </div>
+                    </div>
+
+                <!-- Ações do sistema -->
+                <div class="mb-4">
+
+                    <div class="mb-3">
+                        <h6 class="mb-1">
+                            <i class="bi bi-check2-square me-2"></i>
+                            Ações do sistema
+                        </h6>
+
+                        <small class="text-muted">
+                            Selecione as ações que poderão ser executadas.
+                        </small>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <!-- Inserir / Salvar -->
+                        <div class="col-12 col-md-4">
+
+                            <label class="border rounded p-3 d-flex align-items-center gap-3 h-100 w-100"
+                                   for="permissaoInserir"
+                                   style="cursor: pointer;">
+
+                                <input class="form-check-input mt-0"
+                                       type="checkbox"
+                                       id="permissaoInserir"
+                                       name="acoes"
+                                       value="inserir">
+
+                                <div>
+                                    <div class="fw-semibold">
+                                        <i class="bi bi-plus-circle me-1"></i>
+                                        Inserir / Salvar
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Cadastrar e salvar registros.
+                                    </small>
+                                </div>
+
+                            </label>
+
+                        </div>
+
+                        <!-- Editar -->
+                        <div class="col-12 col-md-4">
+
+                            <label class="border rounded p-3 d-flex align-items-center gap-3 h-100 w-100"
+                                   for="permissaoEditar"
+                                   style="cursor: pointer;">
+
+                                <input class="form-check-input mt-0"
+                                       type="checkbox"
+                                       id="permissaoEditar"
+                                       name="acoes"
+                                       value="editar">
+
+                                <div>
+                                    <div class="fw-semibold">
+                                        <i class="bi bi-pencil-square me-1"></i>
+                                        Editar
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Alterar registros existentes.
+                                    </small>
+                                </div>
+
+                            </label>
+
+                        </div>
+
+                        <!-- Excluir -->
+                        <div class="col-12 col-md-4">
+
+                            <label class="border rounded p-3 d-flex align-items-center gap-3 h-100 w-100"
+                                   for="permissaoExcluir"
+                                   style="cursor: pointer;">
+
+                                <input class="form-check-input mt-0"
+                                       type="checkbox"
+                                       id="permissaoExcluir"
+                                       name="acoes"
+                                       value="excluir">
+
+                                <div>
+                                    <div class="fw-semibold">
+                                        <i class="bi bi-trash me-1"></i>
+                                        Excluir
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Excluir registros existentes.
+                                    </small>
+                                </div>
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <hr>
+
+                                <!-- Páginas do sistema -->
+                <div class="permissoes-paginas">
+
+                    <!-- Cabeçalho -->
+                    <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                        <div>
+                            <h6 class="mb-1 fw-semibold">
+                                <i class="bi bi-layout-text-sidebar-reverse me-2"></i>
+                                Páginas do sistema
+                            </h6>
+                            <small class="text-muted">
+                                Defina quais páginas aparecerão no menu lateral
+                                para este usuário.
+                            </small>
+                        </div>
+
+                        <span class="badge rounded-pill text-bg-light border"
+                            id="contadorPaginasPermissoes">
+                            0 selecionadas
+                        </span>
+                    </div>
+
+                    <!-- Pesquisa -->
+                    <div class="input-group mb-3">
+                        <span class="input-group-text bg-body">
+                            <i class="bi bi-search"></i>
+                        </span>
+
+                        <input type="search"
+                            class="form-control"
+                            id="pesquisaPaginasPermissoes"
+                            placeholder="Buscar página..."
+                            autocomplete="off"
+                            aria-label="Buscar páginas do sistema">
+
+                        <button class="btn btn-outline-secondary"
+                                type="button"
+                                id="limparPesquisaPaginas"
+                                title="Limpar pesquisa"
+                                aria-label="Limpar pesquisa">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+
+                    <!-- Ações rápidas -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <small class="text-muted" id="resumoPaginasPermissoes">
+                            Selecione as páginas desejadas.
+                        </small>
+
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                id="alternarSelecaoPaginas">
+                            <i class="bi bi-check2-square me-1"></i>
+                            Selecionar todas
+                        </button>
+                    </div>
+
+                    <!-- Lista gerada pelo MENU_SISTEMA -->
+                    <div id="listaPaginasPermissoes"
+                        class="lista-paginas-permissoes">
+
+                        <div class="text-center text-muted py-4">
+                            <div class="spinner-border spinner-border-sm mb-2"
+                                role="status">
+                                <span class="visually-hidden">Carregando...</span>
+                            </div>
+
+                            <p class="small mb-0">
+                                Carregando páginas do sistema...
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            <!-- Rodapé -->
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="button"
+                        class="btn btn-primary"
+                        id="btnSalvarPermissoesUsuario">
+
+                    <i class="bi bi-check-lg me-1"></i>
+                    Salvar permissões
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-
-    // Pesquisa de usuários
-    const campoPesquisa = document.getElementById("pesquisaUsuarios");
     const tabela = document.getElementById("tabelaUsuarios");
+    const formulario = document.getElementById("formNovoUsuario");
+    const modalElemento = document.getElementById("modalNovoUsuario");
+    const botaoSalvar = document.getElementById("btnSalvarNovoUsuario");
+    const botaoNovo = document.getElementById("btnNovoUsuario");
+
+    const selecionarTodos = document.getElementById("selecionarTodosUsuarios");
+
+    const botaoExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+
+    const quantidadeSelecionados = document.getElementById("quantidadeSelecionados");
+
+    const urlExcluirSelecionados = "{{ url_for('usuarios.excluir_selecionados') }}";
+
+    const campoPesquisa = document.getElementById("pesquisaUsuarios");
     const mensagemPesquisa = document.getElementById("mensagemPesquisa");
     const totalUsuarios = document.getElementById("totalUsuarios");
 
-    if (campoPesquisa && tabela) {
-        const linhas = Array.from(
-            tabela.querySelectorAll("tbody tr")
-        ).filter(linha => linha.querySelectorAll("td").length === 7);
+    const campoId = document.getElementById("idUsuario");
+    const campoSenha = document.getElementById("novaSenha");
+    const campoConfirmarSenha = document.getElementById("confirmarNovaSenha");
+    const campoFoto = document.getElementById("fotoNovoUsuario");
+    const previewFoto = document.getElementById("previewFotoNovoUsuario");
 
-        campoPesquisa.addEventListener("input", function () {
-            const termo = campoPesquisa.value
-                .trim()
-                .toLocaleLowerCase("pt-BR");
+    const tituloModal = document.getElementById("tituloModalNovoUsuario");
+    const descricaoModal = document.getElementById("descricaoModalUsuario");
+    const ajudaSenha = document.getElementById("ajudaSenha");
+    const indicadorSenha = document.getElementById("indicadorSenha");
+    const indicadorConfirmarSenha = document.getElementById("indicadorConfirmarSenha");
+    const avisoStatus = document.getElementById("avisoStatusNovoUsuario");
 
-            let quantidadeVisivel = 0;
+    const fotoPadrao = previewFoto.src;
+    const urlListar = "{{ url_for('usuarios.listar') }}";
+    const urlSalvar = "{{ url_for('usuarios.salvar') }}";
+    const urlFotoPadrao = "{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}";
+    const permissoesAcoes = {{ permissoes_acoes | tojson }};
+    const idUsuarioLogado = {{ session.get('usuario_id') | tojson }};
 
-            linhas.forEach(function (linha) {
-                const corresponde = linha.textContent
-                    .toLocaleLowerCase("pt-BR")
-                    .includes(termo);
+const offcanvasUsuario = document.getElementById(
+    "offcanvasVisualizarUsuario"
+);
 
-                linha.classList.toggle("d-none", !corresponde);
+const botaoEditarDoOffcanvas = document.getElementById(
+    "btnEditarDoOffcanvas"
+);
 
-                if (corresponde) {
-                    quantidadeVisivel++;
-                }
-            });
+const urlFotoUsuarioPadrao =
+    "{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}";
 
-            mensagemPesquisa.classList.toggle(
-                "d-none",
-                quantidadeVisivel > 0 || linhas.length === 0
-            );
+let usuarioVisualizadoId = null;
 
-            totalUsuarios.textContent = quantidadeVisivel;
-        });
+function preencherVisualizacao(id, valor) {
+    const elemento = document.getElementById(id);
+
+    if (elemento) {
+        elemento.textContent =
+            valor !== null && valor !== undefined && valor !== ""
+                ? valor
+                : "-";
+    }
+}
+
+function formatarDataUsuario(valor) {
+    if (!valor) {
+        return "-";
     }
 
-    // Pré-visualização da foto
-    const inputFoto = document.getElementById("fotoNovoUsuario");
-    const previewFoto = document.getElementById("previewFotoNovoUsuario");
-    const modalNovoUsuario = document.getElementById("modalNovoUsuario");
+    const texto = String(valor);
 
-    if (inputFoto && previewFoto) {
-        const fotoPadrao = previewFoto.src;
-        let urlTemporaria = null;
+    // Aceita datas ISO, inclusive valores com horário.
+    const data = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
 
-        inputFoto.addEventListener("change", function () {
-            const arquivo = this.files[0];
+    if (data) {
+        return `${data[3]}/${data[2]}/${data[1]}`;
+    }
 
-            if (urlTemporaria) {
-                URL.revokeObjectURL(urlTemporaria);
-                urlTemporaria = null;
-            }
+    return texto;
+}
 
-            if (!arquivo) {
-                previewFoto.src = fotoPadrao;
-                return;
-            }
+function preencherOffcanvasUsuario(usuario) {
+    usuarioVisualizadoId = usuario.id;
 
-            const formatosPermitidos = [
-                "image/jpeg",
-                "image/png",
-                "image/webp"
-            ];
+    preencherVisualizacao(
+        "visualizarNomeUsuario",
+        usuario.nome || "Sem nome"
+    );
 
-            if (!formatosPermitidos.includes(arquivo.type)) {
-                alert("Selecione uma imagem JPG, PNG ou WEBP.");
-                this.value = "";
-                previewFoto.src = fotoPadrao;
-                return;
-            }
+    preencherVisualizacao(
+        "visualizarEmailUsuario",
+        usuario.email
+    );
 
-            if (arquivo.size > 2 * 1024 * 1024) {
-                alert("A foto deve ter no máximo 2 MB.");
-                this.value = "";
-                previewFoto.src = fotoPadrao;
-                return;
-            }
+    preencherVisualizacao(
+        "visualizarIdUsuario",
+        usuario.id
+    );
 
-            urlTemporaria = URL.createObjectURL(arquivo);
-            previewFoto.src = urlTemporaria;
-        });
+    preencherVisualizacao(
+        "visualizarCpfUsuario",
+        usuario.cpf
+    );
 
-        if (modalNovoUsuario) {
-            modalNovoUsuario.addEventListener("hidden.bs.modal", function () {
-                inputFoto.value = "";
+    preencherVisualizacao(
+        "visualizarTelefoneUsuario",
+        usuario.telefone
+    );
 
-                if (urlTemporaria) {
-                    URL.revokeObjectURL(urlTemporaria);
-                    urlTemporaria = null;
-                }
+    preencherVisualizacao(
+        "visualizarCepUsuario",
+        usuario.cep
+    );
 
-                previewFoto.src = fotoPadrao;
-            });
+    preencherVisualizacao(
+        "visualizarEstadoUsuario",
+        usuario.estado
+    );
+
+    preencherVisualizacao(
+        "visualizarEnderecoUsuario",
+        usuario.endereco
+    );
+
+    preencherVisualizacao(
+        "visualizarNumeroUsuario",
+        usuario.numero
+    );
+
+    preencherVisualizacao(
+        "visualizarComplementoUsuario",
+        usuario.complemento
+    );
+
+    preencherVisualizacao(
+        "visualizarBairroUsuario",
+        usuario.bairro
+    );
+
+    preencherVisualizacao(
+        "visualizarCidadeUsuario",
+        usuario.cidade
+    );
+
+    preencherVisualizacao(
+        "visualizarNivelUsuario",
+        usuario.nivel || "comum"
+    );
+
+    preencherVisualizacao(
+        "visualizarCadastroUsuario",
+        formatarDataUsuario(usuario.data_cadastro)
+    );
+
+    const status = String(usuario.ativo ?? "")
+        .trim()
+        .toLowerCase();
+
+    const usuarioAtivo = [
+        "sim",
+        "1",
+        "true",
+        "ativo"
+    ].includes(status);
+
+    const elementoStatus = document.getElementById(
+        "visualizarStatusUsuario"
+    );
+
+    elementoStatus.textContent = usuarioAtivo ? "Ativo" : "Inativo";
+
+    elementoStatus.className = usuarioAtivo
+        ? "badge text-bg-success"
+        : "badge text-bg-danger";
+
+    const foto = document.getElementById(
+        "visualizarFotoUsuario"
+    );
+
+    foto.src = usuario.foto
+        ? "{{ url_for('static', filename='img/usuarios/') }}" +
+          encodeURIComponent(usuario.foto)
+        : urlFotoUsuarioPadrao;
+
+    foto.onerror = function () {
+        this.onerror = null;
+        this.src = urlFotoUsuarioPadrao;
+    };
+}
+
+// Visualizar usuário.
+tabela.addEventListener("click", async function (evento) {
+    const botaoVisualizar = evento.target.closest(
+        ".btn-visualizar-usuario"
+    );
+
+    if (!botaoVisualizar) {
+        return;
+    }
+
+    const id = botaoVisualizar.dataset.id;
+
+    try {
+        botaoVisualizar.disabled = true;
+
+        const resultado = await requisicaoJson(urlListar);
+
+        const usuarios = Array.isArray(resultado)
+            ? resultado
+            : resultado.usuarios;
+
+        if (!Array.isArray(usuarios)) {
+            throw new Error(
+                "A rota de listagem não retornou uma lista válida."
+            );
         }
+
+        const usuario = usuarios.find(
+            item => String(item.id) === String(id)
+        );
+
+        if (!usuario) {
+            throw new Error("Usuário não encontrado.");
+        }
+
+        preencherOffcanvasUsuario(usuario);
+
+        bootstrap.Offcanvas
+            .getOrCreateInstance(offcanvasUsuario)
+            .show();
+
+    } catch (erro) {
+        console.error("Erro ao visualizar usuário:", erro);
+
+        mostrarMensagem("erro", erro.message);
+
+    } finally {
+        botaoVisualizar.disabled = false;
     }
 });
+
+// Abrir o formulário de edição a partir do Offcanvas.
+botaoEditarDoOffcanvas.addEventListener("click", function () {
+    if (usuarioVisualizadoId === null) {
+        return;
+    }
+
+    const id = usuarioVisualizadoId;
+
+    bootstrap.Offcanvas
+        .getOrCreateInstance(offcanvasUsuario)
+        .hide();
+
+    // Reutiliza o botão de edição já existente na tabela.
+    const botaoEditar = Array.from(
+        tabela.querySelectorAll(".btn-editar-usuario")
+    ).find(botao => String(botao.dataset.id) === String(id));
+
+    if (botaoEditar) {
+        botaoEditar.click();
+    }
+});
+
+
+    let urlFotoTemporaria = null;
+
+    function mostrarMensagem(tipo, mensagem) {
+        if (
+            window.Mensagens &&
+            typeof window.Mensagens[tipo] === "function"
+        ) {
+            window.Mensagens[tipo](mensagem);
+            return;
+        }
+
+        if (window.Swal) {
+            Swal.fire({
+                icon: tipo === "sucesso" ? "success" :
+                      tipo === "aviso" ? "warning" : "error",
+                title: tipo === "sucesso" ? "Sucesso" :
+                       tipo === "aviso" ? "Atenção" : "Erro",
+                text: mensagem
+            });
+            return;
+        }
+
+        alert(mensagem);
+    }
+
+    async function requisicaoJson(url, opcoes = {}) {
+        const resposta = await fetch(url, {
+            ...opcoes,
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                ...(opcoes.headers || {})
+            }
+        });
+
+        let resultado;
+
+        try {
+            resultado = await resposta.json();
+        } catch {
+            throw new Error("O servidor retornou uma resposta inválida.");
+        }
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.mensagem || "Não foi possível concluir a operação."
+            );
+        }
+
+        if (
+            resultado &&
+            !Array.isArray(resultado) &&
+            resultado.status === "erro"
+        ) {
+            throw new Error(
+                resultado.mensagem || "Não foi possível concluir a operação."
+            );
+        }
+
+        return resultado;
+    }
+
+    function liberarFotoTemporaria() {
+        if (urlFotoTemporaria) {
+            URL.revokeObjectURL(urlFotoTemporaria);
+            urlFotoTemporaria = null;
+        }
+    }
+
+    function limparFormulario() {
+        formulario.reset();
+
+        campoId.value = "";
+        campoSenha.required = true;
+        campoConfirmarSenha.required = true;
+
+        indicadorSenha.textContent = "*";
+        indicadorConfirmarSenha.textContent = "*";
+
+        ajudaSenha.textContent = "Mínimo de 8 caracteres.";
+        descricaoModal.textContent =
+            "Preencha os dados para cadastrar um novo usuário.";
+        avisoStatus.textContent =
+            "O usuário será cadastrado como ativo por padrão.";
+
+        tituloModal.innerHTML =
+            '<i class="bi bi-person-plus me-2"></i>Cadastrar usuário';
+
+        botaoSalvar.innerHTML =
+            '<i class="bi bi-check-lg me-1"></i>Salvar usuário';
+
+        liberarFotoTemporaria();
+        previewFoto.src = urlFotoPadrao;
+    }
+
+    function preencherCampo(nome, valor) {
+        const campo = formulario.querySelector(`[name="${nome}"]`);
+
+        if (campo) {
+            campo.value = valor ?? "";
+        }
+    }
+
+    
+    const linhas = Array.from(
+        tabela.querySelectorAll("tbody tr")
+    ).filter(linha => linha.querySelector(".checkbox-usuario"));
+
+    function obterCheckboxesUsuarios() {
+        return Array.from(
+            tabela.querySelectorAll("tbody .checkbox-usuario")
+        );
+    }
+
+    function atualizarSelecaoUsuarios() {
+        const checkboxes = obterCheckboxesUsuarios();
+
+        const selecionados = checkboxes.filter(
+            checkbox => checkbox.checked
+        );
+
+        quantidadeSelecionados.textContent = selecionados.length;
+
+        botaoExcluirSelecionados.disabled = selecionados.length === 0;
+
+        const visiveis = checkboxes.filter(checkbox => {
+            return !checkbox.closest("tr").classList.contains("d-none");
+        });
+
+        const selecionadosVisiveis = visiveis.filter(
+            checkbox => checkbox.checked
+        );
+
+        selecionarTodos.checked =
+            visiveis.length > 0 &&
+            selecionadosVisiveis.length === visiveis.length;
+
+        selecionarTodos.indeterminate =
+            selecionadosVisiveis.length > 0 &&
+            selecionadosVisiveis.length < visiveis.length;
+    }
+
+    function filtrarUsuarios() {
+        const termo = campoPesquisa.value
+            .trim()
+            .toLocaleLowerCase("pt-BR");
+
+        let quantidadeVisivel = 0;
+
+        linhas.forEach(linha => {
+            const texto = linha.textContent
+                .toLocaleLowerCase("pt-BR");
+
+            const corresponde = texto.includes(termo);
+
+            linha.classList.toggle("d-none", !corresponde);
+
+            if (corresponde) {
+                quantidadeVisivel++;
+            }
+        });
+
+        mensagemPesquisa.classList.toggle(
+            "d-none",
+            quantidadeVisivel > 0 || linhas.length === 0
+        );
+
+        totalUsuarios.textContent = quantidadeVisivel;
+
+        atualizarSelecaoUsuarios();
+    }
+
+    // Selecionar ou desmarcar um usuário individualmente.
+    tabela.addEventListener("change", function (evento) {
+        if (evento.target.matches(".checkbox-usuario")) {
+            atualizarSelecaoUsuarios();
+        }
+    });
+
+    // Selecionar ou desmarcar todos os usuários visíveis.
+    selecionarTodos.addEventListener("change", function () {
+        obterCheckboxesUsuarios().forEach(checkbox => {
+            const linha = checkbox.closest("tr");
+
+            if (!linha.classList.contains("d-none")) {
+                checkbox.checked = selecionarTodos.checked;
+            }
+        });
+
+        atualizarSelecaoUsuarios();
+    });
+
+    // Pesquisar usuários em tempo real.
+    campoPesquisa.addEventListener("input", filtrarUsuarios);
+
+    // Estado inicial.
+    filtrarUsuarios();
+
+    // Verificar permissão ao clicar em Novo usuário.
+    // Abrir o formulário de cadastro.
+    // Abrir o formulário de cadastro.
+botaoNovo.addEventListener("click", function (evento) {
+    if (!permissoesAcoes.inserir) {
+        mostrarMensagem(
+            "aviso",
+            "Você não tem permissão para cadastrar usuários."
+        );
+
+        return;
+    }
+
+    limparFormulario();
+
+    bootstrap.Modal.getOrCreateInstance(modalElemento).show();
+});
+
+    // Pré-visualização da foto.
+    campoFoto.addEventListener("change", function () {
+        const arquivo = this.files[0];
+
+        liberarFotoTemporaria();
+
+        if (!arquivo) {
+            previewFoto.src = urlFotoPadrao;
+            return;
+        }
+
+        const formatosPermitidos = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!formatosPermitidos.includes(arquivo.type)) {
+            mostrarMensagem("aviso", "Selecione uma imagem JPG, PNG ou WEBP.");
+            this.value = "";
+            previewFoto.src = urlFotoPadrao;
+            return;
+        }
+
+        if (arquivo.size > 2 * 1024 * 1024) {
+            mostrarMensagem("aviso", "A foto deve ter no máximo 2 MB.");
+            this.value = "";
+            previewFoto.src = urlFotoPadrao;
+            return;
+        }
+
+        urlFotoTemporaria = URL.createObjectURL(arquivo);
+        previewFoto.src = urlFotoTemporaria;
+    });
+
+    modalElemento.addEventListener("hidden.bs.modal", function () {
+        limparFormulario();
+    });
+
+    // Editar usuário.
+    tabela.addEventListener("click", async function (evento) {
+        const botaoEditar = evento.target.closest(".btn-editar-usuario");
+
+        if (!botaoEditar) {
+            return;
+        }
+
+        const id = botaoEditar.dataset.id;
+
+        // Impedir edição de outros usuários sem permissão.
+        if (
+            String(id) !== String(idUsuarioLogado) &&
+            !permissoesAcoes.editar
+        ) {
+            mostrarMensagem(
+                "aviso",
+                "Você não tem permissão para editar outros usuários."
+            );
+
+            return;
+        }
+
+        try {
+            botaoEditar.disabled = true;
+
+            const resultado = await requisicaoJson(urlListar);
+
+            const usuarios = Array.isArray(resultado)
+                ? resultado
+                : resultado.usuarios;
+
+            if (!Array.isArray(usuarios)) {
+                throw new Error(
+                    "A rota de listagem não retornou uma lista válida."
+                );
+            }
+
+            const usuario = usuarios.find(
+                item => String(item.id) === String(id)
+            );
+
+            if (!usuario) {
+                throw new Error("Usuário não encontrado.");
+            }
+
+            limparFormulario();
+
+            campoId.value = usuario.id;
+
+            preencherCampo("nome", usuario.nome);
+            preencherCampo("telefone", usuario.telefone);
+            preencherCampo("email", usuario.email);
+            preencherCampo("cpf", usuario.cpf);
+            preencherCampo("cep", usuario.cep);
+            preencherCampo("endereco", usuario.endereco);
+            preencherCampo("numero", usuario.numero);
+            preencherCampo("complemento", usuario.complemento);
+            preencherCampo("bairro", usuario.bairro);
+            preencherCampo("cidade", usuario.cidade);
+            preencherCampo("estado", usuario.estado);
+            preencherCampo("nivel", usuario.nivel || "comum");
+
+            campoSenha.required = false;
+            campoConfirmarSenha.required = false;
+
+            indicadorSenha.textContent = "(opcional)";
+            indicadorConfirmarSenha.textContent = "(opcional)";
+            ajudaSenha.textContent =
+                "Deixe em branco para manter a senha atual.";
+
+            tituloModal.innerHTML =
+                '<i class="bi bi-pencil me-2"></i>Editar usuário';
+
+            descricaoModal.textContent =
+                "Altere os dados do usuário selecionado.";
+
+            botaoSalvar.innerHTML =
+                '<i class="bi bi-check-lg me-1"></i>Salvar alterações';
+                
+            if (usuario.foto) {
+                previewFoto.src =
+                    "{{ url_for('static', filename='img/usuarios/') }}" +
+                    encodeURIComponent(usuario.foto);
+            } else {
+                previewFoto.src = urlFotoPadrao;
+            }
+
+            bootstrap.Modal.getOrCreateInstance(modalElemento).show();
+
+        } catch (erro) {
+            console.error("Erro ao carregar usuário:", erro);
+            mostrarMensagem("erro", erro.message);
+        } finally {
+            botaoEditar.disabled = false;
+        }
+    });
+
+    // Salvar cadastro ou edição.
+    formulario.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+
+        if (formulario.dataset.enviando === "true") {
+            return;
+        }
+
+        if (!formulario.reportValidity()) {
+            return;
+        }
+
+        const editando = Boolean(campoId.value);
+        const senha = campoSenha.value;
+        const confirmarSenha = campoConfirmarSenha.value;
+
+        if (!editando && !senha) {
+            mostrarMensagem("aviso", "Informe uma senha.");
+            campoSenha.focus();
+            return;
+        }
+
+        if (senha || confirmarSenha) {
+            if (senha !== confirmarSenha) {
+                mostrarMensagem("aviso", "A confirmação da senha não confere.");
+                campoConfirmarSenha.focus();
+                return;
+            }
+
+            if (senha.length < 8) {
+                mostrarMensagem("aviso", "A senha deve ter pelo menos 8 caracteres.");
+                campoSenha.focus();
+                return;
+            }
+        }
+
+        const textoOriginal = botaoSalvar.innerHTML;
+
+        formulario.dataset.enviando = "true";
+        botaoSalvar.disabled = true;
+        botaoSalvar.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Salvando...';
+
+        try {
+            const resultado = await requisicaoJson(urlSalvar, {
+                method: "POST",
+                body: new FormData(formulario)
+            });
+
+            bootstrap.Modal.getOrCreateInstance(modalElemento).hide();
+
+            mostrarMensagem(
+                "sucesso",
+                resultado.mensagem || "Usuário salvo com sucesso."
+            );
+
+            window.location.reload();
+
+        } catch (erro) {
+            console.error("Erro ao salvar usuário:", erro);
+            mostrarMensagem("erro", erro.message);
+        } finally {
+            formulario.dataset.enviando = "false";
+            botaoSalvar.disabled = false;
+            botaoSalvar.innerHTML = textoOriginal;
+        }
+    });
+
+    // Confirmação das operações.
+    async function confirmarAcao(titulo, texto, confirmacao) {
+        if (window.Swal) {
+            const resultado = await Swal.fire({
+                icon: "warning",
+                title: titulo,
+                text: texto,
+                showCancelButton: true,
+                confirmButtonText: confirmacao,
+                cancelButtonText: "Cancelar",
+                reverseButtons: true
+            });
+
+            return resultado.isConfirmed;
+        }
+
+        return window.confirm(`${titulo}\n${texto}`);
+    }
+
+    // =========================================
+// EXCLUIR USUÁRIOS SELECIONADOS
+// =========================================
+
+    botaoExcluirSelecionados.addEventListener(
+        "click",
+        async function () {
+
+            const ids = obterCheckboxesUsuarios()
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => checkbox.value);
+
+            if (ids.length === 0) {
+                mostrarMensagem(
+                    "aviso",
+                    "Selecione pelo menos um usuário."
+                );
+                return;
+            }
+
+            const confirmado = await confirmarAcao(
+                "Excluir usuários selecionados?",
+                `Você selecionou ${ids.length} usuário(s). ` +
+                "Essa operação não poderá ser desfeita.",
+                "Sim, excluir selecionados"
+            );
+
+            if (!confirmado) {
+                return;
+            }
+
+            const textoOriginal = botaoExcluirSelecionados.innerHTML;
+
+            try {
+                botaoExcluirSelecionados.disabled = true;
+
+                botaoExcluirSelecionados.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2" ' +
+                    'aria-hidden="true"></span>Excluindo...';
+
+                const resultado = await requisicaoJson(
+                    urlExcluirSelecionados,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            ids: ids
+                        })
+                    }
+                );
+
+                await mostrarMensagem(
+                    "sucesso",
+                    resultado.mensagem ||
+                    "Usuários excluídos com sucesso."
+                );
+
+                window.location.reload();
+
+            } catch (erro) {
+                console.error(
+                    "Erro ao excluir usuários selecionados:",
+                    erro
+                );
+
+                mostrarMensagem("erro", erro.message);
+
+            } finally {
+                botaoExcluirSelecionados.innerHTML = textoOriginal;
+
+                atualizarSelecaoUsuarios();
+            }
+        }
+    );
+
+    // Ativar/desativar ou excluir.
+    tabela.addEventListener("click", async function (evento) {
+        const botaoStatus = evento.target.closest(".btn-status-usuario");
+        const botaoExcluir = evento.target.closest(".btn-excluir-usuario");
+
+        if (!botaoStatus && !botaoExcluir) {
+            return;
+        }
+
+        const botao = botaoStatus || botaoExcluir;
+        const url = botao.dataset.url;
+
+        if (!url) {
+            mostrarMensagem("erro", "A URL da ação não foi encontrada.");
+            return;
+        }
+
+        let confirmado;
+
+        if (botaoExcluir) {
+            confirmado = await confirmarAcao(
+                "Excluir usuário?",
+                "Esta ação não poderá ser desfeita.",
+                "Sim, excluir"
+            );
+        } else {
+            confirmado = await confirmarAcao(
+                "Alterar status do usuário?",
+                "Deseja realmente ativar ou desativar este usuário?",
+                "Confirmar"
+            );
+        }
+
+        if (!confirmado) {
+            return;
+        }
+
+        try {
+            botao.disabled = true;
+
+            const resultado = await requisicaoJson(url, {
+                method: "POST"
+            });
+
+            mostrarMensagem(
+                "sucesso",
+                resultado.mensagem || "Operação realizada com sucesso."
+            );
+
+            window.location.reload();
+
+        } catch (erro) {
+            console.error("Erro ao executar ação:", erro);
+            mostrarMensagem("erro", erro.message);
+        } finally {
+            botao.disabled = false;
+        }
+    });
+});
 </script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const selectNivel = document.getElementById("novoNivel");
+
+    if (!selectNivel) return;
+
+    async function carregarNiveisECargos() {
+        try {
+            const resposta = await fetch("/cargos/listar-select");
+
+            if (!resposta.ok) {
+                throw new Error("Erro ao carregar os cargos.");
+            }
+
+            const cargos = await resposta.json();
+
+            // Mantém as opções fixas, sem duplicações
+            selectNivel.innerHTML = `
+                <option value="">Selecione</option>
+                <option value="comum">Comum</option>
+                <option value="Administrador">Administrador</option>
+            `;
+
+            // Adiciona os cargos cadastrados no banco
+            cargos.forEach(function (cargo) {
+                const nomeCargo = (cargo.nome || "").trim();
+
+                if (!nomeCargo) return;
+
+                // Não duplica os níveis fixos, mesmo com diferenças de maiúsculas
+                if (
+                    nomeCargo.toLowerCase() === "comum" ||
+                    nomeCargo.toLowerCase() === "administrador"
+                ) {
+                    return;
+                }
+
+                // Verifica se o cargo já existe no select
+                const jaExiste = Array.from(selectNivel.options).some(
+                    function (opcao) {
+                        return opcao.value.toLowerCase() ===
+                            nomeCargo.toLowerCase();
+                    }
+                );
+
+                if (jaExiste) return;
+
+                const opcao = document.createElement("option");
+                opcao.value = nomeCargo;
+                opcao.textContent = nomeCargo;
+
+                selectNivel.appendChild(opcao);
+            });
+
+        } catch (erro) {
+            console.error("Erro ao carregar níveis e cargos:", erro);
+        }
+    }
+
+    carregarNiveisECargos();
+});
+</script>
+
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // =========================================================
+    // ELEMENTOS E CONFIGURAÇÕES
+    // =========================================================
+
+    const elementoModal = document.getElementById("modalPermissoesUsuario");
+    const campoId = document.getElementById("idUsuarioPermissoes");
+    const campoNome = document.getElementById("nomeUsuarioPermissoes");
+    const campoFoto = document.getElementById("fotoUsuarioPermissoes");
+
+    const listaPaginas = document.getElementById("listaPaginasPermissoes");
+    const pesquisa = document.getElementById("pesquisaPaginasPermissoes");
+    const limparPesquisa = document.getElementById("limparPesquisaPaginas");
+    const contador = document.getElementById("contadorPaginasPermissoes");
+    const resumo = document.getElementById("resumoPaginasPermissoes");
+    const botaoSelecao = document.getElementById("alternarSelecaoPaginas");
+    const botaoSalvar = document.getElementById("btnSalvarPermissoesUsuario");
+
+    const fotoPadrao = "{{ url_for('static', filename='img/usuarios/sem_foto.webp') }}";
+    const menusSistema = {{ MENU_SISTEMA | tojson }};
+
+    const permissoesAcoes = {{ permissoes_acoes | tojson }};
+    const idUsuarioLogado = "{{ session.get('usuario_id') }}";
+
+    const acoesPermitidas = ["inserir", "editar", "excluir"];
+
+    // Verifica se o usuário logado é administrador.
+    // Esta regra corresponde à autorização usada atualmente
+    // nas rotas de gerenciamento de permissões.
+    const podeGerenciarPermissoes =
+        {{ 'true' if session.get('usuario_nivel') == 'Administrador' else 'false' }};
+
+    let salvandoPermissoes = false;
+    let carregandoPermissoes = false;
+
+    const textoOriginalBotao = botaoSalvar
+        ? botaoSalvar.innerHTML
+        : "";
+
+    // =========================================================
+    // VALIDAR PERMISSÃO
+    // =========================================================
+
+    function verificarPermissao(acao) {
+        if (
+            acao === "gerenciar_permissoes" &&
+            !podeGerenciarPermissoes
+        ) {
+            exibirMensagem(
+                "aviso",
+                "Você não tem permissão para gerenciar as permissões dos usuários."
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    // =========================================================
+    // VALIDAR ELEMENTOS
+    // =========================================================
+
+    if (
+        !elementoModal ||
+        !campoId ||
+        !campoNome ||
+        !campoFoto ||
+        !listaPaginas ||
+        !pesquisa ||
+        !limparPesquisa ||
+        !contador ||
+        !resumo ||
+        !botaoSelecao
+    ) {
+        console.error(
+            "Não foi possível encontrar todos os elementos da modal de permissões."
+        );
+        return;
+    }
+
+    if (typeof bootstrap === "undefined") {
+        console.error("Bootstrap não está disponível.");
+        return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(elementoModal);
+
+    // =========================================================
+    // DESCRIÇÕES DAS PÁGINAS
+    // =========================================================
+
+    const descricoesPaginas = {
+        dashboard: "Página principal do sistema",
+        usuarios: "Gerenciamento de usuários",
+        cadastros: "Acesso à área de cadastros",
+        cargos: "Gerenciamento de cargos",
+        permissoes: "Controle de acesso dos usuários",
+        relatorios: "Consultas e relatórios do sistema",
+        configuracoes: "Configurações gerais do sistema"
+    };
+
+    // =========================================================
+    // MENSAGENS
+    // =========================================================
+
+    function exibirMensagem(tipo, mensagem) {
+        if (
+            window.Mensagens &&
+            typeof window.Mensagens[tipo] === "function"
+        ) {
+            window.Mensagens[tipo](mensagem);
+            return;
+        }
+
+        if (window.Swal) {
+            const icone = tipo === "sucesso"
+                ? "success"
+                : tipo === "aviso"
+                    ? "warning"
+                    : tipo === "info"
+                        ? "info"
+                        : "error";
+
+            Swal.fire({
+                icon: icone,
+                title: tipo === "aviso" ? "Acesso negado" : undefined,
+                text: mensagem,
+                confirmButtonText: "Entendi"
+            });
+
+            return;
+        }
+
+        alert(mensagem);
+    }
+
+    // =========================================================
+    // LIMPAR PERMISSÕES DA MODAL
+    // =========================================================
+
+    function limparPermissoesModal() {
+        campoId.value = "";
+        campoNome.textContent = "Usuário";
+
+        campoFoto.onerror = null;
+        campoFoto.src = fotoPadrao;
+
+        pesquisa.value = "";
+
+        listaPaginas.innerHTML = "";
+
+        elementoModal.querySelectorAll(
+            'input[name="acoes"]'
+        ).forEach(function (checkbox) {
+            checkbox.checked = false;
+        });
+
+        contador.textContent = "0 selecionadas";
+        resumo.textContent = "Selecione as páginas desejadas.";
+
+        botaoSelecao.innerHTML =
+            '<i class="bi bi-check2-square me-1"></i> Selecionar visíveis';
+
+        salvandoPermissoes = false;
+        carregandoPermissoes = false;
+
+        if (botaoSalvar) {
+            botaoSalvar.disabled = false;
+            botaoSalvar.innerHTML = textoOriginalBotao;
+        }
+    }
+
+    // =========================================================
+    // CRIAR ELEMENTOS HTML
+    // =========================================================
+
+    function criarElemento(tag, classe, texto) {
+        const elemento = document.createElement(tag);
+
+        if (classe) {
+            elemento.className = classe;
+        }
+
+        if (texto !== undefined) {
+            elemento.textContent = texto;
+        }
+
+        return elemento;
+    }
+
+    // =========================================================
+    // ATUALIZAR VISUAL DO CARTÃO
+    // =========================================================
+
+    function atualizarCard(card) {
+        const checkbox = card.querySelector(
+            ".pagina-permissao-checkbox"
+        );
+
+        if (!checkbox) {
+            return;
+        }
+
+        card.classList.toggle(
+            "selecionada",
+            checkbox.checked
+        );
+    }
+
+    // =========================================================
+    // CRIAR CARTÃO DE UMA PÁGINA
+    // =========================================================
+
+    function criarCardPagina(pagina) {
+        const codigo = String(pagina.codigo || "");
+        const nome = String(pagina.nome || "Página");
+
+        if (!codigo) {
+            console.warn("Página sem código no MENU_SISTEMA:", pagina);
+            return document.createDocumentFragment();
+        }
+
+        const descricao =
+            pagina.descricao ||
+            descricoesPaginas[codigo] ||
+            "Acesso a esta página do sistema.";
+
+        const card = criarElemento(
+            "label",
+            "pagina-permissao-card"
+        );
+
+        card.dataset.codigo = codigo;
+
+        card.dataset.busca = (
+            nome + " " + descricao + " " + codigo
+        ).toLocaleLowerCase("pt-BR");
+
+        const icone = criarElemento(
+            "span",
+            "pagina-permissao-icone"
+        );
+
+        const elementoIcone = criarElemento(
+            "i",
+            pagina.icone || "bi bi-file-earmark"
+        );
+
+        elementoIcone.setAttribute("aria-hidden", "true");
+        icone.appendChild(elementoIcone);
+
+        const conteudo = criarElemento(
+            "span",
+            "pagina-permissao-conteudo"
+        );
+
+        const titulo = criarElemento(
+            "span",
+            "pagina-permissao-titulo",
+            nome
+        );
+
+        const textoDescricao = criarElemento(
+            "span",
+            "pagina-permissao-descricao",
+            descricao
+        );
+
+        conteudo.append(titulo, textoDescricao);
+
+        const checkbox = document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.className =
+            "form-check-input pagina-permissao-checkbox";
+
+        checkbox.name = "paginas";
+        checkbox.value = codigo;
+
+        checkbox.id = "pagina_" + codigo.replace(
+            /[^a-zA-Z0-9_-]/g,
+            "_"
+        );
+
+        checkbox.addEventListener("change", function () {
+            atualizarCard(card);
+            atualizarContador();
+        });
+
+        card.append(icone, conteudo, checkbox);
+
+        atualizarCard(card);
+
+        return card;
+    }
+
+    // =========================================================
+    // MONTAR MENU E SUBMENUS
+    // =========================================================
+
+    function criarGrupoMenu(menu) {
+        const grupo = criarElemento(
+            "div",
+            "grupo-menu-permissoes"
+        );
+
+        grupo.dataset.codigo = menu.codigo || "";
+
+        const cabecalho = criarElemento(
+            "div",
+            "cabecalho-grupo-permissoes"
+        );
+
+        const titulo = criarElemento(
+            "h6",
+            "mb-0",
+            menu.nome || "Menu"
+        );
+
+        cabecalho.appendChild(titulo);
+        grupo.appendChild(cabecalho);
+
+        // A página principal também pode receber permissão.
+        grupo.appendChild(criarCardPagina(menu));
+
+        const submenus = Array.isArray(menu.submenu)
+            ? menu.submenu
+            : [];
+
+        if (submenus.length > 0) {
+            const listaSubmenus = criarElemento(
+                "div",
+                "lista-paginas-grupo"
+            );
+
+            submenus.forEach(function (submenu) {
+                if (
+                    Array.isArray(submenu.submenu) &&
+                    submenu.submenu.length > 0
+                ) {
+                    listaSubmenus.appendChild(
+                        criarGrupoMenu(submenu)
+                    );
+                } else {
+                    listaSubmenus.appendChild(
+                        criarCardPagina(submenu)
+                    );
+                }
+            });
+
+            grupo.appendChild(listaSubmenus);
+        }
+
+        return grupo;
+    }
+
+    function renderizarMenus(menus) {
+        listaPaginas.innerHTML = "";
+
+        if (!Array.isArray(menus) || menus.length === 0) {
+            listaPaginas.textContent =
+                "Nenhuma página foi encontrada.";
+            atualizarContador();
+            return;
+        }
+
+        menus.forEach(function (menu) {
+            if (
+                Array.isArray(menu.submenu) &&
+                menu.submenu.length > 0
+            ) {
+                listaPaginas.appendChild(
+                    criarGrupoMenu(menu)
+                );
+            } else {
+                listaPaginas.appendChild(
+                    criarCardPagina(menu)
+                );
+            }
+        });
+
+        aplicarPesquisa();
+        atualizarContador();
+    }
+
+    function montarPermissoesMenu() {
+        renderizarMenus(menusSistema);
+    }
+
+    // =========================================================
+    // PESQUISA DE PÁGINAS
+    // =========================================================
+
+    function aplicarPesquisa() {
+        const termo = pesquisa.value
+            .trim()
+            .toLocaleLowerCase("pt-BR");
+
+        let resultados = 0;
+
+        listaPaginas.querySelectorAll(
+            ".pagina-permissao-card"
+        ).forEach(function (card) {
+            const corresponde = card.dataset.busca.includes(termo);
+
+            card.classList.toggle(
+                "d-none",
+                !corresponde
+            );
+
+            if (corresponde) {
+                resultados++;
+            }
+        });
+
+        // Oculta grupos que não possuem páginas correspondentes.
+        listaPaginas.querySelectorAll(
+            ".grupo-menu-permissoes"
+        ).forEach(function (grupo) {
+            const possuiResultados = Array.from(
+                grupo.querySelectorAll(".pagina-permissao-card")
+            ).some(function (card) {
+                return !card.classList.contains("d-none");
+            });
+
+            grupo.classList.toggle(
+                "d-none",
+                !possuiResultados
+            );
+        });
+
+        let mensagem = listaPaginas.querySelector(
+            ".paginas-sem-resultado"
+        );
+
+        if (resultados === 0) {
+            if (!mensagem) {
+                mensagem = criarElemento(
+                    "div",
+                    "paginas-sem-resultado"
+                );
+
+                const icone = criarElemento(
+                    "i",
+                    "bi bi-search fs-3 d-block mb-2"
+                );
+
+                const titulo = criarElemento(
+                    "p",
+                    "mb-1 fw-semibold",
+                    "Nenhuma página encontrada"
+                );
+
+                const detalhe = criarElemento(
+                    "small",
+                    "",
+                    "Tente pesquisar por outro nome."
+                );
+
+                mensagem.append(icone, titulo, detalhe);
+                listaPaginas.appendChild(mensagem);
+            }
+        } else if (mensagem) {
+            mensagem.remove();
+        }
+
+        atualizarBotaoSelecao();
+    }
+
+    function obterCheckboxesVisiveis() {
+        return Array.from(
+            listaPaginas.querySelectorAll(
+                'input[name="paginas"]'
+            )
+        ).filter(function (checkbox) {
+            const card = checkbox.closest(
+                ".pagina-permissao-card"
+            );
+
+            return card && !card.classList.contains("d-none");
+        });
+    }
+
+    function atualizarBotaoSelecao() {
+        const visiveis = obterCheckboxesVisiveis();
+
+        const todasSelecionadas =
+            visiveis.length > 0 &&
+            visiveis.every(function (checkbox) {
+                return checkbox.checked;
+            });
+
+        botaoSelecao.innerHTML = todasSelecionadas
+            ? '<i class="bi bi-x-square me-1"></i> Desmarcar visíveis'
+            : '<i class="bi bi-check2-square me-1"></i> Selecionar visíveis';
+    }
+
+    function atualizarContador() {
+        const checkboxes = Array.from(
+            listaPaginas.querySelectorAll(
+                'input[name="paginas"]'
+            )
+        );
+
+        const selecionadas = checkboxes.filter(
+            function (checkbox) {
+                return checkbox.checked;
+            }
+        ).length;
+
+        contador.textContent =
+            selecionadas +
+            (selecionadas === 1
+                ? " selecionada"
+                : " selecionadas");
+
+        resumo.textContent = selecionadas === 0
+            ? "Selecione as páginas desejadas."
+            : selecionadas + " de " +
+                checkboxes.length +
+                " páginas selecionadas.";
+
+        atualizarBotaoSelecao();
+    }
+
+    // =========================================================
+    // CARREGAR PERMISSÕES SALVAS NO BANCO
+    // =========================================================
+
+    async function carregarPermissoesUsuario(usuarioId) {
+        carregandoPermissoes = true;
+
+        try {
+            const resposta = await fetch(
+                `/usuarios/permissoes/${encodeURIComponent(usuarioId)}`,
+                {
+                    method: "GET",
+                    headers: {
+                        "Accept": "application/json"
+                    },
+                    credentials: "same-origin"
+                }
+            );
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok || dados.status !== "sucesso") {
+                throw new Error(
+                    dados.mensagem ||
+                    "Não foi possível carregar as permissões."
+                );
+            }
+
+            // Evita aplicar os dados caso o usuário tenha sido trocado.
+            if (String(campoId.value) !== String(usuarioId)) {
+                return;
+            }
+
+            const paginas = Array.isArray(dados.paginas)
+                ? dados.paginas.map(String)
+                : [];
+
+            const acoes = Array.isArray(dados.acoes)
+                ? dados.acoes.map(String)
+                : [];
+
+            const paginasSelecionadas = new Set(paginas);
+            const acoesSelecionadas = new Set(acoes);
+
+            listaPaginas.querySelectorAll(
+                'input[name="paginas"]'
+            ).forEach(function (checkbox) {
+                checkbox.checked = paginasSelecionadas.has(
+                    checkbox.value
+                );
+
+                atualizarCard(
+                    checkbox.closest(".pagina-permissao-card")
+                );
+            });
+
+            elementoModal.querySelectorAll(
+                'input[name="acoes"]'
+            ).forEach(function (checkbox) {
+                checkbox.checked = acoesSelecionadas.has(
+                    checkbox.value
+                );
+            });
+
+            atualizarContador();
+
+        } finally {
+            carregandoPermissoes = false;
+        }
+    }
+
+    // =========================================================
+    // ABRIR MODAL
+    // =========================================================
+
+    async function abrirPermissoes(botao) {
+        // Valida a autorização antes de carregar dados ou abrir a modal.
+        if (!verificarPermissao("gerenciar_permissoes")) {
+            return;
+        }
+
+        const idUsuario = botao.dataset.id;
+        const nomeUsuario = botao.dataset.nome;
+        const fotoUsuario = botao.dataset.foto;
+
+        if (!idUsuario || !nomeUsuario) {
+            console.error(
+                "ID ou nome do usuário não informado no botão.",
+                botao
+            );
+
+            exibirMensagem(
+                "erro",
+                "Não foi possível identificar o usuário."
+            );
+
+            return;
+        }
+
+        // 1. Limpa os dados da abertura anterior.
+        limparPermissoesModal();
+
+        // 2. Preenche os dados do usuário selecionado.
+        campoId.value = idUsuario;
+        campoNome.textContent = nomeUsuario;
+
+        campoFoto.onerror = function () {
+            this.onerror = null;
+            this.src = fotoPadrao;
+        };
+
+        campoFoto.src = fotoUsuario || fotoPadrao;
+
+        // 3. Monta novamente as páginas e os submenus.
+        montarPermissoesMenu();
+
+        // 4. Abre a modal e carrega as permissões existentes.
+        modal.show();
+
+        console.log("Usuário selecionado:", {
+            id: idUsuario,
+            nome: nomeUsuario,
+            foto: fotoUsuario || fotoPadrao
+        });
+
+        try {
+            await carregarPermissoesUsuario(idUsuario);
+        } catch (erro) {
+            console.error("Erro ao carregar permissões:", erro);
+
+            exibirMensagem(
+                "erro",
+                erro.message ||
+                "Não foi possível carregar as permissões."
+            );
+        }
+    }
+
+    // =========================================================
+    // SALVAR PERMISSÕES
+    // =========================================================
+
+    async function salvarPermissoesUsuario() {
+        // Impede o salvamento sem autorização.
+        if (!verificarPermissao("gerenciar_permissoes")) {
+            return;
+        }
+
+        if (salvandoPermissoes || carregandoPermissoes) {
+            return;
+        }
+
+        const usuarioId = campoId.value;
+
+        if (!usuarioId) {
+            exibirMensagem(
+                "aviso",
+                "Nenhum usuário foi selecionado."
+            );
+            return;
+        }
+
+        const paginas = Array.from(
+            listaPaginas.querySelectorAll(
+                'input[name="paginas"]:checked'
+            )
+        ).map(function (checkbox) {
+            return checkbox.value;
+        });
+
+        const acoes = Array.from(
+            elementoModal.querySelectorAll(
+                'input[name="acoes"]:checked'
+            )
+        ).map(function (checkbox) {
+            return checkbox.value;
+        });
+
+        if (!acoes.every(function (acao) {
+            return acoesPermitidas.includes(acao);
+        })) {
+            exibirMensagem(
+                "erro",
+                "Uma ou mais ações selecionadas são inválidas."
+            );
+            return;
+        }
+
+        salvandoPermissoes = true;
+
+        if (botaoSalvar) {
+            botaoSalvar.disabled = true;
+            botaoSalvar.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Salvando...';
+        }
+
+        try {
+            const resposta = await fetch(
+                `/usuarios/permissoes/${encodeURIComponent(usuarioId)}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify({
+                        paginas: paginas,
+                        acoes: acoes
+                    })
+                }
+            );
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok || dados.status !== "sucesso") {
+                throw new Error(
+                    dados.mensagem ||
+                    "Não foi possível salvar as permissões."
+                );
+            }
+
+            exibirMensagem(
+                "sucesso",
+                dados.mensagem || "Permissões salvas com sucesso."
+            );
+
+            modal.hide();
+
+        } catch (erro) {
+            console.error("Erro ao salvar permissões:", erro);
+
+            exibirMensagem(
+                "erro",
+                erro.message ||
+                "Não foi possível salvar as permissões."
+            );
+
+        } finally {
+            salvandoPermissoes = false;
+
+            if (botaoSalvar) {
+                botaoSalvar.disabled = false;
+                botaoSalvar.innerHTML = textoOriginalBotao;
+            }
+        }
+    }
+
+    // =========================================================
+    // EVENTOS
+    // =========================================================
+
+    document.addEventListener("click", function (evento) {
+        const botao = evento.target.closest(
+            ".btn-permissoes-usuario"
+        );
+
+        if (!botao) {
+            return;
+        }
+
+        evento.preventDefault();
+
+        // Mostra o aviso sem abrir a modal quando não autorizado.
+        if (!verificarPermissao("gerenciar_permissoes")) {
+            return;
+        }
+
+        abrirPermissoes(botao);
+    });
+
+    pesquisa.addEventListener("input", aplicarPesquisa);
+
+    limparPesquisa.addEventListener("click", function () {
+        pesquisa.value = "";
+        aplicarPesquisa();
+        pesquisa.focus();
+    });
+
+    botaoSelecao.addEventListener("click", function () {
+        const visiveis = obterCheckboxesVisiveis();
+
+        const todasSelecionadas =
+            visiveis.length > 0 &&
+            visiveis.every(function (checkbox) {
+                return checkbox.checked;
+            });
+
+        visiveis.forEach(function (checkbox) {
+            checkbox.checked = !todasSelecionadas;
+
+            atualizarCard(
+                checkbox.closest(".pagina-permissao-card")
+            );
+        });
+
+        atualizarContador();
+    });
+
+    if (botaoSalvar) {
+        botaoSalvar.addEventListener(
+            "click",
+            salvarPermissoesUsuario
+        );
+    } else {
+        console.warn(
+            "Botão #btnSalvarPermissoesUsuario não encontrado."
+        );
+    }
+
+    // Limpa os dados ao fechar a modal.
+    elementoModal.addEventListener(
+        "hidden.bs.modal",
+        limparPermissoesModal
+    );
+
+    // Disponibiliza as funções para depuração, se necessário.
+    window.limparPermissoesModal = limparPermissoesModal;
+    window.montarPermissoesMenu = montarPermissoesMenu;
+    window.carregarPermissoesUsuario = carregarPermissoesUsuario;
+
+    // Renderização inicial.
+    montarPermissoesMenu();
+
+});
+</script>
+
+
+
+
+
 
 {% endblock %}
